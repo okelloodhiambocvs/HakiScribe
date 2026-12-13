@@ -267,7 +267,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col w-full min-w-0 max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 text-sm">
+      <main className="flex-1 flex flex-col w-full min-w-0 max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 text-sm overflow-x-hidden">
         {/* Takeover Views */}
         {showAbout ? (
           <AboutView onBack={() => setShowAbout(false)} />

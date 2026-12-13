@@ -84,10 +84,6 @@ export const ExportView: React.FC<ExportViewProps> = ({
     sanitizeShareUrl(typeof window !== 'undefined' ? window.location.href : currentOrigin);
 
   useEffect(() => {
-    if (!generatedDoc) {
-      setInlineQrSrc('');
-      return;
-    }
     let active = true;
     generateQrDataUrl(shareUrl, 132)
       .then((src) => {
@@ -99,7 +95,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
     return () => {
       active = false;
     };
-  }, [generatedDoc, shareUrl]);
+  }, [shareUrl]);
 
   if (!recording) {
     return (
@@ -340,19 +336,21 @@ export const ExportView: React.FC<ExportViewProps> = ({
           </div>
         </div>
 
-        {generatedDoc && inlineQrSrc && (
-          <div className="bg-white border border-[#E8D9B8] p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-xl">
+        {inlineQrSrc && (
+          <div className="bg-[#FAF7F0]/60 border border-[#E8D9B8] p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-xl">
             <img
               src={inlineQrSrc}
-              alt={`QR code for ${generatedDoc.filename}`}
+              alt={generatedDoc ? `QR code for ${generatedDoc.filename}` : `QR code for ${recording.filename}`}
               className="w-24 h-24 shrink-0 border border-[#E8D9B8] p-1 bg-white"
             />
-            <div className="space-y-1 min-w-0">
+            <div className="space-y-1 min-w-0 w-full">
               <div className="text-sm font-bold text-[#0B3D2C]">
-                Scan QR for Direct Draft Access
+                {generatedDoc ? 'Scan QR for Direct Draft Access' : 'Scan QR for Mobile Session Access'}
               </div>
               <p className="text-xs text-[#57534E] leading-relaxed">
-                Scan on your phone or open the QR modal to copy the verified draft link cleanly.
+                {generatedDoc
+                  ? 'Scan on your phone or open the QR modal to copy the verified draft link cleanly.'
+                  : 'Scan on your phone to open this session, or generate the Word document to switch this QR to the direct draft link.'}
               </p>
               <p className="text-[11px] font-mono text-[#78716C] truncate">
                 {shareUrl}

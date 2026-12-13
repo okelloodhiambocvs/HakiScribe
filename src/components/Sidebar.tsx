@@ -214,8 +214,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <>
       {/* Compact Sticky Mobile Top Bar (< 10% viewport height) */}
-      <header className="md:hidden sticky top-0 z-40 h-14 bg-[#0B3D2C] text-[#FAF7F0] px-3 flex items-center justify-between border-b border-[#C9A86A]/40">
-        <div className="flex items-center gap-2.5 min-w-0">
+      <header className="md:hidden sticky top-0 z-40 h-14 bg-[#0B3D2C] text-[#FAF7F0] px-3 flex items-center justify-between gap-2 border-b border-[#C9A86A]/40">
+        <div className="flex items-center gap-2 min-w-0">
           {!logoError ? (
             <img
               src={BRAND_LOGO_PATH}
@@ -229,20 +229,49 @@ export const Sidebar: React.FC<SidebarProps> = ({
               HakiScribe-<span className="text-[#C9A86A]">AI</span>
             </span>
           )}
-          <span className="text-xs text-[#E8D9B8] truncate">
-            {authUser ? authUser.name : reviewer.trim() ? reviewer : 'Sign in'}
-          </span>
+          {authUser && (
+            <span className="text-xs font-semibold text-[#E8D9B8] truncate">
+              {authUser.name}
+            </span>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-expanded={mobileMenuOpen}
-          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#C9A86A] hover:text-white"
-        >
-          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          {onOpenQr && (
+            <button
+              type="button"
+              onClick={onOpenQr}
+              aria-label="Open QR Code for Mobile Access"
+              title="Open QR Code"
+              className="min-h-[44px] min-w-[40px] flex items-center justify-center text-[#C9A86A] hover:text-white"
+            >
+              <QrCode className="w-5 h-5" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              if (authUser) {
+                onSignOut();
+              } else {
+                onRequestSignIn();
+              }
+            }}
+            className="min-h-[34px] px-2.5 py-1 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] text-xs font-bold whitespace-nowrap"
+          >
+            {authUser ? 'Sign Out' : 'Sign in'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#C9A86A] hover:text-white"
+          >
+            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </header>
 
       {/* Mobile Slide-Over Navigation Drawer */}

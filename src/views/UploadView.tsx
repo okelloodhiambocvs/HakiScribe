@@ -188,7 +188,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
           <label htmlFor="hearing-file-input" className="flex flex-col items-center justify-center gap-1 cursor-pointer select-none min-h-[44px]">
             <span className="inline-flex items-center justify-center gap-1.5 max-w-full">
               <Upload className="w-4 h-4 text-[#0B3D2C] shrink-0" />
-              <span className={`font-bold text-sm text-[#0B3D2C] ${selectedFile ? 'truncate' : 'whitespace-nowrap'}`}>
+              <span className={`font-bold text-xs sm:text-sm text-[#0B3D2C] ${selectedFile ? 'truncate' : 'whitespace-nowrap'}`}>
                 {selectedFile ? selectedFile.name : 'Choose or drag court audio file'}
               </span>
             </span>
