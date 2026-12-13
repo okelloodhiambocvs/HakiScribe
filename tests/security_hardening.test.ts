@@ -304,6 +304,10 @@ describe('Production Security Hardening Suite', () => {
 
       assert.strictEqual(isAllowedOrigin('https://evil.example.com', 'localhost:3000'), false);
       assert.strictEqual(isAllowedOrigin('http://localhost:3000', 'localhost:3000'), true);
+      assert.strictEqual(
+        isAllowedOrigin('https://hakiscribe-ai.onrender.com', '127.0.0.1:3000', 'hakiscribe-ai.onrender.com'),
+        true
+      );
 
       const blockedRes = await fetch(`${baseUrl}/api/v1/audit/health`, {
         headers: { Origin: 'https://evil.example.com' },

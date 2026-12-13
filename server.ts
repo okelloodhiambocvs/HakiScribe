@@ -85,7 +85,7 @@ server.on('upgrade', (request, socket, head) => {
     socket.destroy();
     return;
   }
-  if (!isAllowedOrigin(request.headers.origin, request.headers.host)) {
+  if (!isAllowedOrigin(request.headers.origin, request.headers.host, request.headers['x-forwarded-host'])) {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
     socket.destroy();
     return;
@@ -155,8 +155,10 @@ async function startServer() {
             res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
             res.setHeader('Pragma', 'no-cache');
             res.setHeader('Expires', '0');
-          } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          } else if (/-[A-Za-z0-9_-]{8,}\.(js|css|woff2?|png|svg|webp)$/i.test(path.basename(filePath))) {
             res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=3600');
           }
         },
       })

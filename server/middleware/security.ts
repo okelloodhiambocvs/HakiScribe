@@ -184,7 +184,11 @@ export function timingSafeSecretEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export function isAllowedOrigin(origin: string | undefined, hostHeader: string | undefined): boolean {
+export function isAllowedOrigin(
+  origin: string | undefined,
+  hostHeader: string | undefined,
+  forwardedHost?: string | string[] | undefined
+): boolean {
   if (!origin) return true; // Same-origin navigation / non-browser client
   let parsed: URL;
   try {
@@ -195,6 +199,12 @@ export function isAllowedOrigin(origin: string | undefined, hostHeader: string |
   if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
 
   if (hostHeader && parsed.host === hostHeader) return true;
+
+  const fwd = Array.isArray(forwardedHost) ? forwardedHost[0] : forwardedHost;
+  if (fwd) {
+    const firstFwd = fwd.split(',')[0].trim();
+    if (firstFwd && parsed.host === firstFwd) return true;
+  }
 
   const appUrl = process.env.APP_URL;
   if (appUrl) {
@@ -252,7 +262,7 @@ export function securityHeaders(req: Request, res: Response, next: NextFunction)
 
 export function restrictedCors(req: Request, res: Response, next: NextFunction): void {
   const origin = req.headers.origin;
-  const allowed = isAllowedOrigin(origin, req.headers.host);
+  const allowed = isAllowedOrigin(origin, req.headers.host, req.headers['x-forwarded-host']);
 
   if (!allowed) {
     res.status(403).json({
