@@ -35,7 +35,9 @@ app.use('/api/v1', apiRouter);
 const wss = new WebSocketServer({ noServer: true });
 
 server.on('upgrade', (request, socket, head) => {
-  const pathname = request.url ? new URL(request.url, `http://${request.headers.host}`).pathname : '';
+  const pathname = request.url
+    ? new URL(request.url, `http://${request.headers.host || 'localhost'}`).pathname
+    : '';
   if (pathname === '/api/v1/audio/live-stream') {
     wss.handleUpgrade(request, socket, head, (ws) => {
       wss.emit('connection', ws, request);
@@ -62,7 +64,13 @@ async function startServer() {
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true, host: HOST, port: PORT, allowedHosts: true },
+      server: {
+        middlewareMode: true,
+        host: HOST,
+        port: PORT,
+        allowedHosts: true,
+        hmr: process.env.DISABLE_HMR === 'true' ? false : undefined,
+      },
       appType: 'spa',
     });
     app.use(vite.middlewares);

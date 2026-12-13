@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { SessionService } from '../services/sessionService';
-import { ApiResponse, RecordingSession } from '../../shared/types';
+import { ApiResponse, RecordingSession, Transcript } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
 
 export class SessionController {
@@ -20,6 +20,26 @@ export class SessionController {
       res.status(201).json({ success: true, data: session });
     } catch (err: any) {
       res.status(400).json({ success: false, error: { code: 'SESSION_CREATE_FAILED', message: err.message } });
+    }
+  }
+
+  static saveLive(req: Request, res: Response<ApiResponse<{ session: RecordingSession; transcript: Transcript }>>): void {
+    try {
+      const reviewer = (req.body.reviewer || '').trim();
+      const durationSec = Number(req.body.durationSec) || 1;
+      const liveEngine = req.body.liveEngine === 'meta' ? 'meta' : 'demo';
+      const turns = typeof req.body.turns === 'string' ? JSON.parse(req.body.turns) : req.body.turns;
+
+      const saved = SessionService.createLiveSession({
+        reviewer,
+        durationSec,
+        turns,
+        file: req.file,
+        liveEngine,
+      });
+      res.status(201).json({ success: true, data: saved });
+    } catch (err: any) {
+      res.status(400).json({ success: false, error: { code: 'LIVE_SESSION_SAVE_FAILED', message: err.message } });
     }
   }
 

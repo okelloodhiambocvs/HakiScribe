@@ -1,7 +1,7 @@
-﻿import { SpeakerRole } from './types';
+import { SpeakerRole } from './types';
 import { ROLE_DISPLAY_LABELS } from './taxonomy';
 
-export const UNIDENTIFIED_HEADING = 'UNIDENTIFIED PARTICIPANT â€” IDENTIFICATION REQUIRED';
+export const UNIDENTIFIED_HEADING = 'UNIDENTIFIED PARTICIPANT - IDENTIFICATION REQUIRED';
 export const IDENTIFICATION_REQUIRED_SUFFIX = 'IDENTIFICATION REQUIRED';
 export const UNVERIFIED_SUFFIX = 'UNVERIFIED';
 
@@ -29,7 +29,7 @@ export function formatParticipantHeading(participant: ParticipantDisplayInput): 
   const designation = participant.witness_designation
     ? ` (${participant.witness_designation.trim().toUpperCase()})`
     : '';
-  return `${name} â€” ${roleLabel}${designation}`;
+  return `${name} - ${roleLabel}${designation}`;
 }
 
 export interface ResolvedSpeaker<P> {
@@ -62,7 +62,7 @@ export function resolveSegmentSpeaker<M extends SpeakerMappingInput, P extends P
 
   if (mapping && mapping.role && mapping.role !== 'UNKNOWN') {
     return {
-      heading: `${getRoleLabel(mapping.role).toUpperCase()} â€” ${IDENTIFICATION_REQUIRED_SUFFIX}`,
+      heading: `${getRoleLabel(mapping.role).toUpperCase()} - ${IDENTIFICATION_REQUIRED_SUFFIX}`,
       identified: false,
       participant: null,
     };

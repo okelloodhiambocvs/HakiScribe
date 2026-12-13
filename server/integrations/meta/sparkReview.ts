@@ -1,4 +1,5 @@
 import { FlagType, ReviewFlag, TranscriptSegment } from '../../../shared/types';
+import { extractKenyanGlossaryMatches } from '../../../shared/language';
 import { chatCompletionJson, isMetaConfigured, META_API_CONFIG } from './metaClient';
 import { AuditRepo } from '../../db/repositories/auditRepo';
 
@@ -45,8 +46,11 @@ const SPARK_FLAGS_SCHEMA = {
             type: 'string',
             description: 'Exact verbatim quote copied character-for-character from the segment text.',
           },
-          message: { type: 'string', description: 'Short reviewer-facing explanation of the concern.' },
-          suggestion: { type: ['string', 'null'], description: 'Optional corrected spelling; null when unsure.' },
+          message: {
+            type: 'string',
+            description: 'Short reviewer-facing explanation, including plain English and Standard Kiswahili meaning for any Kiswahili or Sheng phrase.',
+          },
+          suggestion: { type: ['string', 'null'], description: 'Optional corrected spelling when ASR misheard a word; null when preserving vernacular verbatim.' },
         },
         required: ['segment_idx', 'type', 'severity', 'evidence', 'message'],
         additionalProperties: false,
@@ -59,9 +63,11 @@ const SPARK_FLAGS_SCHEMA = {
 
 const SPARK_DEVELOPER_PROMPT = [
   'You are a meticulous court transcript reviewer for Kenyan proceedings.',
+  'Transcripts frequently mix English, Kiswahili, and Sheng (urban Kenyan code-switching).',
   'Read the numbered transcript segments and flag items a human clerk must verify:',
-  'case numbers, calendar dates, statutory references (e.g. Penal Code sections),',
-  'names, unclear or dialectal passages, and internal inconsistencies.',
+  'case numbers, calendar dates, monetary/bail amounts, statutory references (e.g. Penal Code sections),',
+  'names, Kiswahili or Sheng phrases (flag as LANGUAGE_SWITCH and give the plain English and Standard Kiswahili meaning in message without erasing the verbatim wording),',
+  'unclear/garbled ASR passages, and internal inconsistencies.',
   'Every flag MUST quote its evidence VERBATIM from the segment text provided.',
   'Never invent speakers, dates, references, or quotes. Return flags only.',
 ].join(' ');
@@ -131,7 +137,7 @@ export async function runSparkReview(
       continue;
     }
 
-    // Must quote text verbatim from original AI transcript
+    // Must quote text verbatim from original transcript
     if (!c.evidence || !seg.text_original.toLowerCase().includes(c.evidence.toLowerCase().trim())) {
       droppedCount++;
       continue;
@@ -151,7 +157,7 @@ export async function runSparkReview(
       resolved_at: null,
       reason: null,
       related_segment_id: null,
-      prompt_version: 'v2',
+      prompt_version: 'v3',
       evidence_verified: 1,
       created_at: now,
     });
@@ -169,8 +175,8 @@ export async function runSparkReview(
     duration_ms: usedRealModel ? realLatencyMs : 180,
     note:
       ledgerStatus === 'FAILED'
-        ? `Meta call failed (${(realError || 'unknown error').slice(0, 160)}); served deterministic fallback: ${verifiedFlags.length} flags, dropped ${droppedCount} unquoted candidates`
-        : `Generated ${verifiedFlags.length} flags; dropped ${droppedCount} unquoted hallucination candidates`,
+        ? `Meta call failed (${(realError || 'unknown error').slice(0, 160)}); served deterministic review rules: ${verifiedFlags.length} flags, dropped ${droppedCount} unquoted candidates`
+        : `Generated ${verifiedFlags.length} flags; dropped ${droppedCount} unquoted candidates`,
   });
 
   return {
@@ -183,13 +189,21 @@ export async function runSparkReview(
 
 function generateDeterministicFlags(segments: TranscriptSegment[]): RawSparkFlag[] {
   const flags: RawSparkFlag[] = [];
+  const seenPerSegment = new Set<string>();
+
+  const pushFlag = (flag: RawSparkFlag) => {
+    const key = `${flag.segment_idx}:${flag.evidence.toLowerCase().trim()}`;
+    if (seenPerSegment.has(key)) return;
+    seenPerSegment.add(key);
+    flags.push(flag);
+  };
 
   for (const seg of segments) {
-    const text = seg.text_original;
+    const text = seg.text_original || '';
 
-    // Dates and Case Numbers
+    // 1. Case numbers (general Kenyan court formats + demo CR 123 of 2026)
     if (text.includes('CR 123 of 2026')) {
-      flags.push({
+      pushFlag({
         segment_idx: seg.idx,
         type: 'NUMBER_OR_DATE',
         severity: 'MEDIUM',
@@ -197,44 +211,113 @@ function generateDeterministicFlags(segments: TranscriptSegment[]): RawSparkFlag
         message: 'Confirm case number against charge sheet.',
         suggestion: 'CR 123/2026',
       });
+    } else {
+      const caseMatch = text.match(
+        /\b(?:CR|Criminal\s+Case|Civil\s+Case|Misc\.?\s*App(?:lication)?|Appeal)\s*(?:No\.?\s*)?\d+(?:\s*(?:of|\/)\s*\d{2,4})\b/i
+      );
+      if (caseMatch) {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'NUMBER_OR_DATE',
+          severity: 'MEDIUM',
+          evidence: caseMatch[0],
+          message: 'Confirm case number citation against the charge sheet or court file.',
+        });
+      }
     }
 
-    // Statutory Legal terms
+    // 2. Statutory references
     if (text.includes('Section 268 of the Penal Code')) {
-      flags.push({
+      pushFlag({
         segment_idx: seg.idx,
         type: 'LEGAL_TERM',
         severity: 'MEDIUM',
         evidence: 'Section 268 of the Penal Code',
         message: 'Confirm statutory section reference is accurate.',
       });
+    } else {
+      const statuteMatch = text.match(
+        /\b(?:Section|Sec\.?|Article|Kifungu(?:\s+cha)?)\s+\d+[A-Za-z0-9()]*(?:\s+of\s+the\s+[A-Z][A-Za-z\s]+)?|\bPenal Code\b|\bCap\.?\s*\d+\b/i
+      );
+      if (statuteMatch) {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'LEGAL_TERM',
+          severity: 'MEDIUM',
+          evidence: statuteMatch[0],
+          message: 'Verify statutory citation and section number against the statute book.',
+        });
+      }
     }
 
-    // Swahili dates
+    // 3. Calendar dates (English & Kiswahili)
     if (text.includes('tarehe kumi na mbili')) {
-      flags.push({
+      pushFlag({
         segment_idx: seg.idx,
         type: 'NUMBER_OR_DATE',
         severity: 'LOW',
         evidence: 'tarehe kumi na mbili',
         message: 'Kiswahili date mentioned: tarehe kumi na mbili (12th). Confirm against audio.',
       });
+    } else {
+      const swDateMatch = text.match(/\btarehe\s+\p{L}+(?:\s+\p{L}+){0,3}\b/iu);
+      if (swDateMatch) {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'NUMBER_OR_DATE',
+          severity: 'MEDIUM',
+          evidence: swDateMatch[0],
+          message: 'Kiswahili calendar date cited. Confirm exact date and month against the audio.',
+        });
+      }
     }
 
-    // Calendar dates
     if (text.includes('20 November 2026')) {
-      flags.push({
+      pushFlag({
         segment_idx: seg.idx,
         type: 'NUMBER_OR_DATE',
         severity: 'HIGH',
         evidence: '20 November 2026',
         message: 'Mention court date cited. Verify exact date heard.',
       });
+    } else if (text.includes('27 November 2026')) {
+      pushFlag({
+        segment_idx: seg.idx,
+        type: 'NUMBER_OR_DATE',
+        severity: 'HIGH',
+        evidence: '27 November 2026',
+        message: 'Bail ruling calendar date. Critical legal timeline.',
+      });
+    } else {
+      const enDateMatch = text.match(
+        /\b\d{1,2}(?:st|nd|rd|th)?\s+(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}\b/i
+      );
+      if (enDateMatch) {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'NUMBER_OR_DATE',
+          severity: 'HIGH',
+          evidence: enDateMatch[0],
+          message: 'Court or incident calendar date cited. Verify exact day, month, and year.',
+        });
+      }
     }
 
-    // Unclear passage / dialect
+    // 4. Monetary / bail figures
+    const amountMatch = text.match(/\b(?:KSh\.?|KES|shillings?)\s*[\d,]+(?:\.\d+)?\b/i);
+    if (amountMatch) {
+      pushFlag({
+        segment_idx: seg.idx,
+        type: 'NUMBER_OR_DATE',
+        severity: 'HIGH',
+        evidence: amountMatch[0],
+        message: 'Monetary or bail figure cited. Verify exact amount from the recording.',
+      });
+    }
+
+    // 5. Dialectal / phonetic ASR verification
     if (text.includes('Nalimwona')) {
-      flags.push({
+      pushFlag({
         segment_idx: seg.idx,
         type: 'UNCLEAR_PASSAGE',
         severity: 'MEDIUM',
@@ -244,14 +327,41 @@ function generateDeterministicFlags(segments: TranscriptSegment[]): RawSparkFlag
       });
     }
 
-    if (text.includes('27 November 2026')) {
-      flags.push({
+    // 6. Unclear / inaudible markers
+    const unclearMatch = text.match(/\[\s*(?:inaudible|unclear|unintelligible|crosstalk)\s*\]|\?{2,}/i);
+    if (unclearMatch) {
+      pushFlag({
         segment_idx: seg.idx,
-        type: 'NUMBER_OR_DATE',
+        type: 'UNCLEAR_PASSAGE',
         severity: 'HIGH',
-        evidence: '27 November 2026',
-        message: 'Bail ruling calendar date. Critical legal timeline.',
+        evidence: unclearMatch[0],
+        message: 'Unclear audio marker present. Replay audio passage before confirming text.',
       });
+    }
+
+    // 7. Sheng and Kiswahili code-switching glosses for reviewer comprehension
+    const glossaryMatches = extractKenyanGlossaryMatches(text);
+    for (const gm of glossaryMatches) {
+      if (gm.language === 'sheng') {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'LANGUAGE_SWITCH',
+          severity: 'MEDIUM',
+          evidence: gm.term,
+          message: `Sheng expression "${gm.term}" (English: ${gm.englishGloss}; Kiswahili: ${gm.swahiliGloss}). Preserve verbatim testimony and confirm audio pronunciation.`,
+        });
+      } else if (
+        gm.language === 'sw' &&
+        ['dhamana', 'mshtakiwa', 'mlalamishi', 'upelelezi', 'ushahidi', 'kifungu'].includes(gm.term.toLowerCase())
+      ) {
+        pushFlag({
+          segment_idx: seg.idx,
+          type: 'LANGUAGE_SWITCH',
+          severity: 'LOW',
+          evidence: gm.term,
+          message: `Kiswahili legal term "${gm.term}" (English: ${gm.englishGloss}). Confirm spelling and context against audio.`,
+        });
+      }
     }
   }
 

@@ -1,5 +1,4 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, AlertTriangle, Info, X } from 'lucide-react';
 
 export interface ToastMessage {
   id: string;
@@ -34,7 +33,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ toasts, on
           ? 'border-[#137333]'
           : 'border-[#0B3D2C]';
 
-        const iconColor = isError
+        const labelColor = isError
           ? 'text-[#B91C1C]'
           : isWarning
           ? 'text-[#B45309]'
@@ -42,24 +41,26 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ toasts, on
           ? 'text-[#137333]'
           : 'text-[#0B3D2C]';
 
-        const bg = 'bg-[#FFFFFF]';
+        const typeLabel = isError
+          ? 'Error'
+          : isWarning
+          ? 'Warning'
+          : isSuccess
+          ? 'Confirmed'
+          : 'Notice';
 
         return (
           <div
             key={toast.id}
             role="alert"
-            className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl shadow-lg border-2 ${borderColor} ${bg} transition-all duration-200 animate-in fade-in slide-in-from-bottom-2`}
+            className={`pointer-events-auto flex items-start justify-between gap-3 p-4 shadow-md border-2 ${borderColor} bg-[#FFFFFF]`}
           >
-            <div className={`mt-0.5 shrink-0 ${iconColor}`}>
-              {isError && <AlertCircle className="w-5 h-5 stroke-[2]" />}
-              {isWarning && <AlertTriangle className="w-5 h-5 stroke-[2]" />}
-              {isSuccess && <CheckCircle2 className="w-5 h-5 stroke-[2]" />}
-              {toast.type === 'info' && <Info className="w-5 h-5 stroke-[2]" />}
-            </div>
-
-            <div className="flex-1 text-xs">
+            <div className="flex-1 text-base">
+              <div className={`text-xs font-bold uppercase tracking-wider mb-1 ${labelColor}`}>
+                {typeLabel}
+              </div>
               {toast.title && (
-                <div className="font-bold text-[#1F2A24] text-sm mb-0.5">
+                <div className="font-bold text-[#1F2A24] text-base mb-0.5">
                   {toast.title}
                 </div>
               )}
@@ -69,11 +70,12 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ toasts, on
             </div>
 
             <button
+              type="button"
               onClick={() => onDismiss(toast.id)}
-              className="text-[#78716C] hover:text-[#1F2A24] p-1 rounded-md transition-colors shrink-0"
+              className="text-[11px] font-bold text-[#78716C] hover:text-[#1F2A24] px-2 py-1 border border-[#E8D9B8] transition-colors shrink-0"
               aria-label="Dismiss notification"
             >
-              <X className="w-4 h-4" />
+              Dismiss
             </button>
           </div>
         );

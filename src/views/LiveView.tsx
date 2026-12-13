@@ -1,17 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Mic,
-  Square,
-  Play,
-  Pause,
-  ArrowLeft,
-  AlertCircle,
-  Activity,
-  ShieldCheck,
-  Radio,
-  RefreshCw,
-  FileText,
-} from 'lucide-react';
+import { Mic, ArrowLeft } from 'lucide-react';
 import { Recording, Segment, LiveTurn } from '../types';
 import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
@@ -30,7 +18,7 @@ type LiveStatus = 'idle' | 'connecting' | 'recording' | 'transcribing' | 'paused
 
 /**
  * Downsample mic Float32 mono to 16-bit PCM at 24 kHz for Meta Realtime ASR,
- * which requires raw PCM16 mono (binary frames) — not Opus/WebM containers.
+ * which requires raw PCM16 mono (binary frames) - not Opus/WebM containers.
  */
 function floatToPcm16Mono24k(input: Float32Array, inputRate: number): Int16Array {
   const targetRate = 24000;
@@ -70,6 +58,14 @@ export const LiveView: React.FC<LiveViewProps> = ({
   const animationFrameRef = useRef<number | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const scriptProcessorRef = useRef<ScriptProcessorNode | null>(null);
+  const recordedChunksRef = useRef<Blob[]>([]);
+  const recordedMimeTypeRef = useRef<string>('audio/webm');
+  const statusRef = useRef<LiveStatus>('idle');
+
+  const updateStatus = (next: LiveStatus) => {
+    statusRef.current = next;
+    setStatus(next);
+  };
 
   const formatElapsed = (sec: number) => {
     const total = Math.max(0, Math.floor(sec));
@@ -95,7 +91,6 @@ export const LiveView: React.FC<LiveViewProps> = ({
       try {
         mediaRecorderRef.current.stop();
       } catch {}
-      mediaRecorderRef.current = null;
     }
     if (scriptProcessorRef.current) {
       try {
@@ -129,7 +124,8 @@ export const LiveView: React.FC<LiveViewProps> = ({
 
     setIsProcessing(true);
     setErrorMessage(null);
-    setStatus('connecting');
+    recordedChunksRef.current = [];
+    updateStatus('connecting');
     setConnectionNote('Requesting courtroom microphone access...');
 
     // Ask the backend which live engine is available. Meta realtime needs raw
@@ -176,12 +172,37 @@ export const LiveView: React.FC<LiveViewProps> = ({
       wsRef.current = ws;
 
       ws.onopen = () => {
-        setStatus('recording');
+        updateStatus('recording');
         setIsProcessing(false);
 
         timerRef.current = setInterval(() => {
           setElapsedSec((prev) => prev + 1);
         }, 1000);
+
+        // Always record browser audio locally so the Review Desk can play back the actual microphone capture
+        try {
+          const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+            ? 'audio/webm;codecs=opus'
+            : MediaRecorder.isTypeSupported('audio/webm')
+            ? 'audio/webm'
+            : '';
+          const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+          recordedMimeTypeRef.current = recorder.mimeType || mimeType || 'audio/webm';
+          mediaRecorderRef.current = recorder;
+
+          recorder.ondataavailable = async (e) => {
+            if (e.data.size > 0) {
+              recordedChunksRef.current.push(e.data);
+              if (!useMetaPcm && ws.readyState === WebSocket.OPEN) {
+                const buffer = await e.data.arrayBuffer();
+                ws.send(buffer);
+              }
+            }
+          };
+          recorder.start(1000);
+        } catch (recErr) {
+          console.warn('[LiveView] MediaRecorder setup notice:', recErr);
+        }
 
         if (useMetaPcm) {
           try {
@@ -206,24 +227,7 @@ export const LiveView: React.FC<LiveViewProps> = ({
             setConnectionNote('Notice: PCM capture unavailable; Meta realtime requires raw PCM.');
           }
         } else {
-          setConnectionNote('Live stream connected (demo engine). Streaming preview audio...');
-          try {
-            const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
-              ? 'audio/webm;codecs=opus'
-              : 'audio/webm';
-            const recorder = new MediaRecorder(stream, { mimeType });
-            mediaRecorderRef.current = recorder;
-
-            recorder.ondataavailable = async (e) => {
-              if (e.data.size > 0 && ws.readyState === WebSocket.OPEN) {
-                const buffer = await e.data.arrayBuffer();
-                ws.send(buffer);
-              }
-            };
-            recorder.start(1000);
-          } catch (recErr) {
-            console.warn('[LiveView] MediaRecorder fallback:', recErr);
-          }
+          setConnectionNote('Live microphone active (preview mode - configure META_API_KEY for live speech recognition).');
         }
       };
 
@@ -231,7 +235,7 @@ export const LiveView: React.FC<LiveViewProps> = ({
         try {
           const data = JSON.parse(event.data);
           if (data.type === 'turn_complete' && data.turn) {
-            setStatus('transcribing');
+            updateStatus('transcribing');
             setTurns((prev) => [
               ...prev,
               {
@@ -243,7 +247,9 @@ export const LiveView: React.FC<LiveViewProps> = ({
               },
             ]);
             setPartialText('');
-            setTimeout(() => setStatus('recording'), 500);
+            setTimeout(() => {
+              if (statusRef.current === 'transcribing') updateStatus('recording');
+            }, 500);
           } else if (data.type === 'interim' && data.partial) {
             setPartialText(data.partial);
           } else if (data.type === 'status' && data.message) {
@@ -259,13 +265,13 @@ export const LiveView: React.FC<LiveViewProps> = ({
       };
 
       ws.onclose = () => {
-        if (status === 'recording' || status === 'connecting') {
+        if (statusRef.current === 'recording' || statusRef.current === 'connecting') {
           setConnectionNote('WebSocket connection closed.');
         }
       };
     } catch (err: any) {
       cleanupAudio();
-      setStatus('failed');
+      updateStatus('failed');
       setIsProcessing(false);
       const errMsg =
         err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError'
@@ -288,7 +294,7 @@ export const LiveView: React.FC<LiveViewProps> = ({
     if (mediaStreamRef.current) {
       mediaStreamRef.current.getAudioTracks().forEach((track) => { track.enabled = false; });
     }
-    setStatus('paused');
+    updateStatus('paused');
     setConnectionNote('Recording paused. Audio stream muted.');
   };
 
@@ -303,7 +309,7 @@ export const LiveView: React.FC<LiveViewProps> = ({
     timerRef.current = setInterval(() => {
       setElapsedSec((prev) => prev + 1);
     }, 1000);
-    setStatus('recording');
+    updateStatus('recording');
     setConnectionNote('Recording resumed. Streaming audio chunks...');
   };
 
@@ -317,7 +323,7 @@ export const LiveView: React.FC<LiveViewProps> = ({
       try { wsRef.current.close(); } catch {}
       wsRef.current = null;
     }
-    setStatus('completed');
+    updateStatus('completed');
     setPartialText('');
     setConnectionNote('Live recording concluded. Ready to transfer to Review Desk.');
 
@@ -331,36 +337,58 @@ export const LiveView: React.FC<LiveViewProps> = ({
     });
   };
 
-  const handleTransferToReview = () => {
-    const liveRecording: Recording = {
-      id: Date.now(),
-      filename: `live_court_session_${new Date().toISOString().slice(0, 10)}.wav`,
-      size_bytes: Math.round(elapsedSec * 48000),
-      sha256: 'live_hash_' + Math.random().toString(36).substring(2, 14),
-      duration_sec: Math.max(elapsedSec, 1),
-      uploaded_by: reviewer.trim(),
-      created_at: new Date().toISOString(),
-      stored_path: '/demo-data/synthetic/case-cr-123-2026.wav',
-      synthetic_attestation: true,
-      capture_source: 'live',
-      status: 'TRANSCRIBED',
-    };
+  const handleTransferToReview = async () => {
+    if (!reviewer.trim() || turns.length === 0) return;
 
-    const liveSegments: Segment[] = turns.map((t, idx) => ({
-      id: idx + 1,
-      idx,
-      speaker: t.speaker,
-      speaker_label: t.speaker,
-      start_sec: t.start_s,
-      end_sec: t.end_s,
-      text_original: t.text,
-      text_current: t.text,
-      confidence: null,
-      language: 'en-sw',
-      is_approximate: false,
-    }));
+    const audioBlob =
+      recordedChunksRef.current.length > 0
+        ? new Blob(recordedChunksRef.current, { type: recordedMimeTypeRef.current })
+        : null;
 
-    onLoadLiveRecording(liveRecording, liveSegments);
+    setIsProcessing(true);
+    try {
+      const saved = await ApiClient.saveLiveSession({
+        reviewer: reviewer.trim(),
+        durationSec: Math.max(elapsedSec, 1),
+        turns,
+        audioBlob,
+        liveEngine,
+      });
+      onLoadLiveRecording(saved.session as any, saved.transcript.segments as any);
+    } catch (err: any) {
+      console.warn('[LiveView] Backend live save fallback:', err?.message);
+      const liveRecording: Recording = {
+        id: Date.now(),
+        filename: `live_court_session_${new Date().toISOString().slice(0, 10)}.wav`,
+        size_bytes: audioBlob ? audioBlob.size : Math.round(elapsedSec * 48000),
+        sha256: 'live_hash_' + Math.random().toString(36).substring(2, 14),
+        duration_sec: Math.max(elapsedSec, 1),
+        uploaded_by: reviewer.trim(),
+        created_at: new Date().toISOString(),
+        stored_path: '/demo-data/synthetic/case-cr-123-2026.wav',
+        synthetic_attestation: true,
+        capture_source: 'live',
+        status: 'TRANSCRIBED',
+      };
+
+      const liveSegments: Segment[] = turns.map((t, idx) => ({
+        id: idx + 1,
+        idx,
+        speaker: t.speaker,
+        speaker_label: t.speaker,
+        start_sec: t.start_s,
+        end_sec: t.end_s,
+        text_original: t.text,
+        text_current: t.text,
+        confidence: null,
+        language: 'en-sw',
+        is_approximate: false,
+      }));
+
+      onLoadLiveRecording(liveRecording, liveSegments);
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   useEffect(() => {
@@ -374,89 +402,70 @@ export const LiveView: React.FC<LiveViewProps> = ({
   }, []);
 
   return (
-    <div className="space-y-6">
-      {/* Title & Navigation Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-[#E8D9B8]">
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <button
             type="button"
             onClick={onBackToWorkflow}
-            className="flex items-center gap-1.5 text-xs font-bold text-[#0B3D2C] hover:text-[#C9A86A] transition-colors mb-1"
+            aria-label="Back to workflow"
+            title="Back to workflow"
+            className="p-1 -ml-1 text-[#0B3D2C] hover:text-[#C9A86A] transition-colors mb-2 inline-flex items-center"
           >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Return to File Ingestion</span>
+            <ArrowLeft className="w-5 h-5" />
           </button>
           <h2 className="text-2xl font-bold text-[#0B3D2C] flex items-center gap-2">
-            <Radio className="w-6 h-6 text-[#C9A86A]" />
+            <Mic className="w-5 h-5 text-[#C9A86A]" />
             <span>Live Courtroom Microphone Capture</span>
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
+          <p className="text-base text-[#57534E] mt-1 leading-relaxed">
             Real-time streaming speech recognition with turn diarization and instant transcription.
           </p>
         </div>
 
-        {/* Live Status Indicator Pill */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center">
           <div
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-bold border ${
+            className={`text-sm font-bold uppercase tracking-wider ${
               status === 'recording'
-                ? 'bg-red-50 text-[#B91C1C] border-red-200 animate-pulse'
+                ? 'text-[#B91C1C]'
                 : status === 'transcribing'
-                ? 'bg-amber-50 text-amber-800 border-amber-300'
+                ? 'text-amber-800'
                 : status === 'paused'
-                ? 'bg-stone-100 text-stone-700 border-stone-300'
+                ? 'text-stone-700'
                 : status === 'completed'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                : 'bg-stone-50 text-stone-600 border-stone-200'
+                ? 'text-emerald-800'
+                : 'text-stone-700'
             }`}
           >
-            <span
-              className={`w-2.5 h-2.5 rounded-full ${
-                status === 'recording'
-                  ? 'bg-[#B91C1C]'
-                  : status === 'transcribing'
-                  ? 'bg-amber-600'
-                  : status === 'paused'
-                  ? 'bg-stone-500'
-                  : status === 'completed'
-                  ? 'bg-emerald-600'
-                  : 'bg-stone-400'
-              }`}
-            />
-            <span className="uppercase tracking-wider font-extrabold text-[11px]">{status}</span>
+            Status: {status}
           </div>
         </div>
       </div>
 
       {errorMessage && (
-        <div className="p-3.5 bg-red-50 border border-[#B91C1C] rounded-xl flex items-start gap-2.5 text-xs text-[#B91C1C]">
-          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-          <div className="font-semibold">{errorMessage}</div>
+        <div className="text-base text-[#B91C1C] font-semibold">
+          Error: {errorMessage}
         </div>
       )}
 
-      {/* Control Station Card */}
-      <div className="hakiscribe-card space-y-4">
+      <div className="space-y-5">
         {status === 'idle' && (
-          <div className="space-y-4">
-            <div className="p-3 bg-[#FAF7F0] border border-[#C9A86A] rounded-lg text-xs space-y-2">
-              <div className="flex items-center gap-1.5 font-bold text-[#0B3D2C]">
-                <ShieldCheck className="w-4 h-4 text-[#C9A86A]" />
-                <span>Statutory Consent & Privacy Notice</span>
-              </div>
-              <p className="text-[#1F2A24] leading-relaxed">
-                Live transcription processes verbal audio in real time. In compliance with Kenyan judicial ethics, consent must be secured from all active participants before recording.
-              </p>
-              <label className="flex items-center gap-2 pt-2 border-t border-[#E8D9B8] font-bold text-[#0B3D2C] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  onChange={(e) => setConsent(e.target.checked)}
-                  className="rounded text-[#0B3D2C] focus:ring-[#C9A86A]"
-                />
-                <span>I confirm that court participants have been notified and consented to recording</span>
-              </label>
+          <div className="text-base space-y-3">
+            <div className="font-bold text-[#0B3D2C] text-base">
+              Statutory Consent and Privacy Notice
             </div>
+            <p className="text-[#1F2A24] leading-relaxed max-w-3xl">
+              Live transcription processes verbal audio in real time. In compliance with Kenyan judicial ethics, consent must be secured from all active participants before recording.
+            </p>
+            <label className="flex items-center gap-2 font-bold text-[#0B3D2C] cursor-pointer">
+              <input
+                type="checkbox"
+                checked={consent}
+                onChange={(e) => setConsent(e.target.checked)}
+                className="text-[#0B3D2C] focus:ring-[#C9A86A]"
+              />
+              <span>I confirm that court participants have been notified and consented to recording</span>
+            </label>
           </div>
         )}
 
@@ -489,13 +498,11 @@ export const LiveView: React.FC<LiveViewProps> = ({
           }}
         />
 
-        <div className="text-[11px] text-[#78716C] pt-2 border-t border-[#E8D9B8] flex items-center gap-2">
-          <Activity className="w-3.5 h-3.5 text-[#137333]" />
-          <span>{connectionNote}</span>
+        <div className="text-base text-[#78716C]">
+          {connectionNote}
         </div>
       </div>
 
-      {/* Progressive Transcription Feed Subcomponent */}
       <LiveFeed
         turns={turns}
         partialText={partialText}
@@ -504,3 +511,4 @@ export const LiveView: React.FC<LiveViewProps> = ({
     </div>
   );
 };
+

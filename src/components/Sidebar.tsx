@@ -1,18 +1,5 @@
-﻿import React from 'react';
-import {
-  LayoutDashboard,
-  Upload,
-  Mic,
-  FileAudio,
-  CheckSquare,
-  Download,
-  History,
-  ShieldAlert,
-  Info,
-  BookOpen,
-  User,
-  Scale,
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Mic } from 'lucide-react';
 import { Step } from '../types';
 
 interface SidebarProps {
@@ -28,6 +15,8 @@ interface SidebarProps {
   hasTranscript: boolean;
 }
 
+const BRAND_LOGO_PATH = '/assets/aistudio/HakiScribe-AI_Justice_Logo_2f857374.png';
+
 export const Sidebar: React.FC<SidebarProps> = ({
   reviewer,
   onReviewerChange,
@@ -38,110 +27,98 @@ export const Sidebar: React.FC<SidebarProps> = ({
   hasRecording,
   hasTranscript,
 }) => {
+  const [logoError, setLogoError] = useState(false);
+
   const navItems: {
     id: Step;
     label: string;
-    description: string;
-    icon: React.ReactNode;
-    badge?: string;
+    hasMicIcon?: boolean;
+    tag?: string;
     disabled?: boolean;
   }[] = [
     {
       id: 'dashboard',
       label: 'Dashboard',
-      description: 'Workflow overview and sessions',
-      icon: <LayoutDashboard className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'upload',
       label: 'Audio Ingestion',
-      description: 'Upload & validate hearing audio',
-      icon: <Upload className="w-4 h-4 shrink-0" />,
     },
     {
       id: 'live',
       label: 'Live Microphone',
-      description: 'Progressive real-time capture',
-      icon: <Mic className="w-4 h-4 shrink-0" />,
-      badge: 'Live',
+      hasMicIcon: true,
+      tag: 'Live',
     },
     {
       id: 'transcribe',
       label: 'Transcription',
-      description: 'Diarization & speech recognition',
-      icon: <FileAudio className="w-4 h-4 shrink-0" />,
       disabled: !hasRecording,
     },
     {
       id: 'review',
       label: 'Review Desk',
-      description: 'Human corrections & AI flags',
-      icon: <CheckSquare className="w-4 h-4 shrink-0" />,
       disabled: !hasTranscript,
     },
     {
       id: 'export',
       label: 'Draft Export',
-      description: 'Watermarked document drafts',
-      icon: <Download className="w-4 h-4 shrink-0" />,
       disabled: !hasTranscript,
     },
     {
       id: 'history',
       label: 'Session Archive',
-      description: 'Browse, search & audit sessions',
-      icon: <History className="w-4 h-4 shrink-0" />,
     },
   ];
 
   return (
-    <aside className="w-full md:w-72 bg-[#0B3D2C] border-r border-[#082E21] md:border-r-[#C9A86A]/20 p-4 flex flex-col justify-between shrink-0 shadow-lg md:min-h-screen text-[#FAF7F0]">
-      {/* Top Section */}
-      <div className="flex flex-col gap-4">
-        {/* Brand identity badge */}
-        <div className="flex items-center gap-3 pb-3 border-b border-[#C9A86A]/25">
-          <div className="w-10 h-10 rounded-xl bg-[#082E21] border border-[#C9A86A] flex items-center justify-center shrink-0 shadow-xs">
-            <Scale className="w-5 h-5 text-[#C9A86A]" />
-          </div>
-          <div className="min-w-0">
-            <div className="text-base font-extrabold text-white tracking-tight truncate">
-              HakiScribe-AI
+    <aside className="w-full md:w-72 bg-[#0B3D2C] p-5 flex flex-col justify-between shrink-0 md:min-h-screen text-[#FAF7F0]">
+      <div className="flex flex-col gap-5">
+        <div className="py-1">
+          {!logoError ? (
+            <img
+              src={BRAND_LOGO_PATH}
+              alt="HakiScribe-AI Judicial Review Desk"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoError(true)}
+              className="w-full h-auto block object-contain"
+            />
+          ) : (
+            <div className="py-1">
+              <div className="text-lg font-extrabold text-white tracking-tight">
+                HakiScribe-<span className="text-[#C9A86A]">AI</span>
+              </div>
+              <div className="text-[10px] font-bold text-[#E8D9B8] uppercase tracking-widest mt-0.5">
+                Judicial Review Desk
+              </div>
             </div>
-            <div className="text-[11px] font-bold text-[#C9A86A] uppercase tracking-wider">
-              Judicial Review Desk
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Reviewer / Authorised Officer Identification */}
-        <div className="bg-[#082E21]/90 p-3 rounded-xl border border-[#C9A86A]/35 shadow-xs">
-          <div className="flex items-center justify-between mb-1.5">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[#C9A86A] flex items-center gap-1.5">
-              <User className="w-3.5 h-3.5 text-[#C9A86A]" />
-              Reviewer Name <span className="text-[#FCA5A5]">*</span>
-            </label>
-          </div>
+        <div className="space-y-1.5">
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#C9A86A]">
+            Reviewer Name <span className="text-[#FCA5A5]">*</span>
+          </label>
           <input
             type="text"
             value={reviewer}
             onChange={(e) => onReviewerChange(e.target.value)}
             placeholder="e.g. Karani Wa Mahakama"
-            className="w-full px-2.5 py-1.5 text-xs bg-[#051F16] border border-[#C9A86A]/60 rounded-md text-[#FAF7F0] placeholder-[#E8D9B8]/40 focus:outline-none focus:ring-1 focus:ring-[#C9A86A]"
+            className="w-full px-2.5 py-1.5 text-xs bg-[#051F16] border border-[#C9A86A]/70 text-[#FAF7F0] placeholder-[#E8D9B8]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A86A]"
             aria-label="Reviewer full name"
           />
           {!reviewer.trim() ? (
-            <p className="text-[10px] text-[#FDE68A] font-semibold mt-1.5">
+            <p className="text-[10px] text-[#FDE68A] font-semibold">
               Reviewer identity required for official audit ledger
             </p>
           ) : (
-            <p className="text-[10px] text-[#86EFAC] font-semibold mt-1.5 truncate">
+            <p className="text-[10px] text-[#86EFAC] font-semibold truncate">
               Signed in: {reviewer}
             </p>
           )}
         </div>
 
-        {/* Primary Navigation Menu */}
-        <nav aria-label="Main navigation" className="flex flex-col gap-1.5">
+        <nav aria-label="Main navigation" className="flex flex-col gap-1">
           <div className="text-[10px] font-bold text-[#C9A86A] uppercase tracking-wider px-2 py-1">
             Workflow Actions
           </div>
@@ -153,31 +130,27 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 disabled={item.disabled}
                 onClick={() => onNavigate(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs font-bold transition-all text-left ${
+                className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold transition-colors text-left ${
                   isActive
-                    ? 'bg-[#C9A86A] text-[#0B3D2C] shadow-md'
+                    ? 'bg-[#C9A86A] text-[#0B3D2C]'
                     : item.disabled
                     ? 'text-white/35 bg-transparent cursor-not-allowed opacity-45'
                     : 'text-[#FAF7F0] hover:bg-[#082E21] hover:text-white'
                 }`}
               >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span className={isActive ? 'text-[#0B3D2C]' : 'text-[#C9A86A]'}>
-                    {item.icon}
-                  </span>
-                  <div className="truncate">
-                    <div className="leading-tight">{item.label}</div>
-                  </div>
+                <div className="flex items-center gap-2 min-w-0">
+                  {item.hasMicIcon && (
+                    <Mic className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0B3D2C]' : 'text-[#C9A86A]'}`} />
+                  )}
+                  <span className="truncate leading-tight">{item.label}</span>
                 </div>
-                {item.badge && (
+                {item.tag && (
                   <span
-                    className={`text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded ${
-                      isActive
-                        ? 'bg-[#0B3D2C] text-[#FAF7F0]'
-                        : 'bg-[#C9A86A]/30 text-[#FAF7F0]'
+                    className={`text-[10px] uppercase font-bold tracking-wider ${
+                      isActive ? 'text-[#0B3D2C]' : 'text-[#C9A86A]'
                     }`}
                   >
-                    {item.badge}
+                    {item.tag}
                   </span>
                 )}
               </button>
@@ -186,39 +159,23 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      {/* Dedicated Footer Area at the bottom of the left section */}
-      <div className="mt-6 pt-4 border-t border-[#C9A86A]/20 flex flex-col gap-2.5">
-        <div className="text-[10px] font-bold text-[#C9A86A] uppercase tracking-wider px-1">
-          Information & Help
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={onOpenAbout}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md bg-[#082E21] hover:bg-[#051F16] text-[#FAF7F0] border border-[#C9A86A]/40 font-bold text-xs transition-colors shadow-2xs"
-          >
-            <Info className="w-3.5 h-3.5 text-[#C9A86A]" />
-            <span>About Us</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onOpenHowItWorks}
-            className="flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-md bg-[#082E21] hover:bg-[#051F16] text-[#FAF7F0] border border-[#C9A86A]/40 font-bold text-xs transition-colors shadow-2xs"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#C9A86A]" />
-            <span>How It Works</span>
-          </button>
-        </div>
-
-        <div className="p-2.5 bg-[#082E21] border border-[#C9A86A]/30 rounded-lg text-[10px] text-[#E8D9B8] leading-normal flex items-start gap-1.5">
-          <ShieldAlert className="w-3.5 h-3.5 text-[#C9A86A] shrink-0 mt-0.5" />
-          <p>
-            <strong className="text-white">Judicial Rule:</strong> AI proposes, human reviews. All transcripts require verification.
-          </p>
-        </div>
+      <div className="mt-6 pt-4 flex items-center gap-4">
+        <button
+          type="button"
+          onClick={onOpenAbout}
+          className="text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors"
+        >
+          About Us
+        </button>
+        <button
+          type="button"
+          onClick={onOpenHowItWorks}
+          className="text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors"
+        >
+          How It Works
+        </button>
       </div>
     </aside>
   );
 };
+

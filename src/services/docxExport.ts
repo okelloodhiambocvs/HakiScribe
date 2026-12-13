@@ -1,4 +1,4 @@
-﻿import {
+import {
   Document,
   Packer,
   Paragraph,
@@ -22,6 +22,8 @@ export async function generateDocxBlob({
   corrections,
   reviewer,
   resolveSpeaker,
+  summaryEn,
+  summarySw,
 }: {
   recording: Recording;
   segments: Segment[];
@@ -29,13 +31,16 @@ export async function generateDocxBlob({
   corrections: Correction[];
   reviewer: string;
   resolveSpeaker?: (segment: Segment) => string;
+  summaryEn?: string;
+  summarySw?: string;
 }): Promise<{ blob: Blob; filename: string }> {
   const unresolvedFlags = flags.filter((f) => f.status === 'OPEN' || f.status === 'RETAINED');
-  const metrics = calculateMetrics(segments, corrections, flags);
+  const metrics = calculateMetrics(segments, corrections, flags, 180, recording.filename);
   const now = new Date();
   const dateFormatted = now.toISOString().slice(0, 10);
   const timestampStr = now.toISOString().replace(/[-:T]/g, '').slice(0, 14);
   const filename = `HakiScribe_Draft_${recording.filename.replace(/\.[^/.]+$/, '')}_${timestampStr}.docx`;
+  const isDemoSession = recording.filename === 'case-cr-123-2026.wav';
 
   const borderNone = {
     top: { style: BorderStyle.SINGLE, size: 1, color: 'D0D7DE' },
@@ -51,7 +56,7 @@ export async function generateDocxBlob({
         alignment: AlignmentType.CENTER,
         children: [
           new TextRun({
-            text: 'DRAFT â€” NOT A CERTIFIED RECORD [WATERMARK: DRAFT - NOT CERTIFIED]',
+            text: 'DRAFT - NOT A CERTIFIED RECORD',
             bold: true,
             color: 'B91C1C',
             size: 20,
@@ -67,7 +72,7 @@ export async function generateDocxBlob({
         alignment: AlignmentType.CENTER,
         children: [
           new TextRun({
-            text: 'Draft prepared with AI assistance for review by authorised court staff. Not a certified record.',
+            text: 'Draft proceeding transcript prepared for review by authorised court staff. Not a certified record.',
             italics: true,
             color: '57534E',
             size: 16,
@@ -109,7 +114,7 @@ export async function generateDocxBlob({
             borders: borderNone,
             children: [
               new Paragraph({
-                children: [new TextRun({ text: `${s.start_sec.toFixed(1)}s â€“ ${s.end_sec.toFixed(1)}s`, size: 18 })],
+                children: [new TextRun({ text: `${s.start_sec.toFixed(1)}s - ${s.end_sec.toFixed(1)}s`, size: 18 })],
               }),
             ],
           }),
@@ -152,7 +157,7 @@ export async function generateDocxBlob({
         new TableCell({ width: { size: 2000, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Timestamp', bold: true })] })] }),
         new TableCell({ width: { size: 1800, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Reviewer', bold: true })] })] }),
         new TableCell({ width: { size: 1200, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Segment', bold: true })] })] }),
-        new TableCell({ width: { size: 2300, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Original AI Text', bold: true })] })] }),
+        new TableCell({ width: { size: 2300, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Initial Transcript', bold: true })] })] }),
         new TableCell({ width: { size: 2300, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Corrected Text', bold: true })] })] }),
       ],
     }),
@@ -175,7 +180,7 @@ export async function generateDocxBlob({
               new TableCell({
                 columnSpan: 5,
                 borders: borderNone,
-                children: [new Paragraph({ children: [new TextRun({ text: 'No human edits recorded. All segments reflect original AI transcription.', italics: true })] })],
+                children: [new Paragraph({ children: [new TextRun({ text: 'No amendments recorded. All segments reflect the initial verbatim transcript.', italics: true })] })],
               }),
             ],
           }),
@@ -190,7 +195,7 @@ export async function generateDocxBlob({
         new TableCell({ width: { size: 1200, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Seg #', bold: true })] })] }),
         new TableCell({ width: { size: 2000, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Type', bold: true })] })] }),
         new TableCell({ width: { size: 1400, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Severity', bold: true })] })] }),
-        new TableCell({ width: { size: 5000, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Quote & Message', bold: true })] })] }),
+        new TableCell({ width: { size: 5000, type: WidthType.DXA }, borders: borderNone, children: [new Paragraph({ children: [new TextRun({ text: 'Quote & Note', bold: true })] })] }),
       ],
     }),
     ...(unresolvedFlags.length > 0
@@ -210,12 +215,34 @@ export async function generateDocxBlob({
               new TableCell({
                 columnSpan: 4,
                 borders: borderNone,
-                children: [new Paragraph({ children: [new TextRun({ text: 'All AI review flags have been reviewed and resolved.', italics: true })] })],
+                children: [new Paragraph({ children: [new TextRun({ text: 'All flagged items have been reviewed and resolved.', italics: true })] })],
               }),
             ],
           }),
         ]),
   ];
+
+  const metricLines = [
+    `- Transcript Revisions: WER=${metrics.ai_vs_reviewed.values.wer ?? 0}, CER=${metrics.ai_vs_reviewed.values.cer ?? 0}, Changed=${metrics.ai_vs_reviewed.values.changed_pct ?? 0}% (n=${metrics.ai_vs_reviewed.sample_size})`,
+  ];
+  if (metrics.reference.values.wer !== undefined) {
+    metricLines.push(
+      `- Reference Accuracy: WER=${metrics.reference.values.wer}, CER=${metrics.reference.values.cer ?? 0} (n=${metrics.reference.sample_size})`
+    );
+  }
+  const boundaryStr =
+    metrics.speaker.values.boundary_error_ms !== undefined
+      ? `, Boundary Error=${metrics.speaker.values.boundary_error_ms}ms`
+      : '';
+  metricLines.push(
+    `- Speaker Attribution: Attribution=${metrics.speaker.values.attribution_pct ?? 0}%${boundaryStr}`
+  );
+  metricLines.push(
+    `- Traceability Completeness: ${metrics.traceability.values.completeness_pct ?? 100}% of corrections fully audited`
+  );
+  metricLines.push(
+    `- Active Review Time: ${metrics.review_time.values.elapsed_seconds ?? 0}s`
+  );
 
   const doc = new Document({
     sections: [
@@ -227,7 +254,7 @@ export async function generateDocxBlob({
             alignment: AlignmentType.CENTER,
             children: [
               new TextRun({
-                text: 'HAKISCRIBE-AI PROCEEDING TRANSCRIPT (DRAFT)',
+                text: 'HAKISCRIBE PROCEEDING TRANSCRIPT (DRAFT)',
                 bold: true,
                 size: 32,
                 color: '0B3D2C',
@@ -238,7 +265,7 @@ export async function generateDocxBlob({
             alignment: AlignmentType.CENTER,
             children: [
               new TextRun({
-                text: 'REPUBLIC OF KENYA â€” JUDICIAL PROCEEDING RECORD (PROTOTYPE)',
+                text: 'REPUBLIC OF KENYA - COURT PROCEEDING DRAFT RECORD',
                 size: 20,
                 color: 'C9A86A',
                 bold: true,
@@ -262,14 +289,23 @@ export async function generateDocxBlob({
             ],
           }),
           new Paragraph({
-            children: [
-              new TextRun({
-                text: 'Synthetic Demo Notice: Synthetic demo content only. This draft was produced from a synthetic demonstration recording with no real litigants. It is not a certified record.',
-                italics: true,
-                color: '7C2D12',
-                size: 18,
-              }),
-            ],
+            children: isDemoSession
+              ? [
+                  new TextRun({
+                    text: 'Synthetic Demo Notice: Fictional demonstration proceedings for training and evaluation. Not an official court record.',
+                    italics: true,
+                    color: '7C2D12',
+                    size: 18,
+                  }),
+                ]
+              : [
+                  new TextRun({ text: 'Capture Source: ', bold: true }),
+                  new TextRun({ text: `${recording.capture_source === 'live' ? 'Live Microphone' : 'Uploaded Recording'}    ` }),
+                  new TextRun({ text: 'Duration: ', bold: true }),
+                  new TextRun({ text: `${recording.duration_sec.toFixed(1)}s    ` }),
+                  new TextRun({ text: 'Recording Date: ', bold: true }),
+                  new TextRun({ text: recording.created_at.slice(0, 10) }),
+                ],
           }),
           new Paragraph({ text: '' }),
           new Paragraph({
@@ -294,7 +330,7 @@ export async function generateDocxBlob({
           new Paragraph({ text: '' }),
           new Paragraph({
             children: [
-              new TextRun({ text: '3. UNRESOLVED REVIEW FLAGS', bold: true, size: 24, color: '0B3D2C' }),
+              new TextRun({ text: '3. UNRESOLVED REVIEW ITEMS', bold: true, size: 24, color: '0B3D2C' }),
             ],
           }),
           new Table({
@@ -304,13 +340,13 @@ export async function generateDocxBlob({
           new Paragraph({ text: '' }),
           new Paragraph({
             children: [
-              new TextRun({ text: 'APPENDIX D â€” PLAIN-LANGUAGE SUMMARY', bold: true, size: 24, color: '0B3D2C' }),
+              new TextRun({ text: 'APPENDIX D - PLAIN-LANGUAGE SUMMARY', bold: true, size: 24, color: '0B3D2C' }),
             ],
           }),
           new Paragraph({
             children: [
               new TextRun({
-                text: 'English Orientation (Not legal advice. This summary is an AI-generated orientation draft only; it is not the record. Ask the court clerk or a lawyer about your case.):',
+                text: 'English Orientation (Plain-language orientation summary only; not legal advice and not an official court record.):',
                 bold: true,
                 size: 20,
               }),
@@ -319,7 +355,7 @@ export async function generateDocxBlob({
           new Paragraph({
             children: [
               new TextRun({
-                text: 'The court heard criminal case CR 123 of 2026 where the accused denied the theft charge under Penal Code Section 268. The defence applied for bail while the prosecution opposed. The court ordered mention on 20 November 2026 with bail ruling scheduled for 27 November 2026.',
+                text: summaryEn || `Draft transcript prepared for ${recording.filename} (${segments.length} turns recorded).`,
                 size: 20,
               }),
             ],
@@ -328,7 +364,7 @@ export async function generateDocxBlob({
           new Paragraph({
             children: [
               new TextRun({
-                text: 'Uelewa kwa Kiswahili (Hii si ushauri wa kisheria. Muhtasari huu ni rasimu ya AI kwa uelewa tu; si rekodi. Uliza karani wa mahakama au wakili kuhusu kesi yako.):',
+                text: 'Uelewa kwa Kiswahili (Muhtasari wa uelewa tu; hii si ushauri wa kisheria wala rekodi rasmi ya mahakama.):',
                 bold: true,
                 size: 20,
               }),
@@ -337,7 +373,7 @@ export async function generateDocxBlob({
           new Paragraph({
             children: [
               new TextRun({
-                text: 'Mahakama ilisikiliza kesi ya jinai CR 123 ya 2026 ambapo mshtakiwa alikana shtaka la wizi chini ya Kifungu 268 cha Kanuni ya Adhabu. Upande wa utetezi uliomba dhamana huku upande wa mashtaka ukipinga. Mahakama ilipanga kutajwa tena tarehe 20 Novemba 2026 na uamuzi wa dhamana tarehe 27 Novemba 2026.',
+                text: summarySw || `Rasimu ya nakala imeandaliwa kwa faili ${recording.filename} (zamu ${segments.length} zimerekodiwa).`,
                 size: 20,
               }),
             ],
@@ -345,17 +381,13 @@ export async function generateDocxBlob({
           new Paragraph({ text: '' }),
           new Paragraph({
             children: [
-              new TextRun({ text: 'APPENDIX E â€” ACCURACY & AUDIT METRICS', bold: true, size: 24, color: '0B3D2C' }),
+              new TextRun({ text: 'APPENDIX E - ACCURACY & AUDIT METRICS', bold: true, size: 24, color: '0B3D2C' }),
             ],
           }),
           new Paragraph({
             children: [
               new TextRun({
-                text: `â€¢ Human Changes: WER=${metrics.ai_vs_reviewed.values.wer ?? 0}, CER=${metrics.ai_vs_reviewed.values.cer ?? 0}, Changed=${metrics.ai_vs_reviewed.values.changed_pct ?? 0}% (n=${metrics.ai_vs_reviewed.sample_size})\n` +
-                  `â€¢ Reference Accuracy: WER=${metrics.reference.values.wer ?? 0}, CER=${metrics.reference.values.cer ?? 0} (n=${metrics.reference.sample_size})\n` +
-                  `â€¢ Speaker Attribution: Attribution=${metrics.speaker.values.attribution_pct ?? 0}%, Boundary Error=${metrics.speaker.values.boundary_error_ms ?? 0}ms\n` +
-                  `â€¢ Traceability Completeness: ${metrics.traceability.values.completeness_pct ?? 100}% of corrections fully audited\n` +
-                  `â€¢ Active Review Time: ${metrics.review_time.values.elapsed_seconds ?? 0}s`,
+                text: metricLines.join('\n'),
                 size: 18,
               }),
             ],

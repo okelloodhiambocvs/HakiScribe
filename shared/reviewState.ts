@@ -1,4 +1,4 @@
-﻿export type ReviewStatus = 'NEEDS_REVIEW' | 'CLEARED';
+export type ReviewStatus = 'NEEDS_REVIEW' | 'CLEARED';
 
 export interface ReviewStateInput {
   segmentId: number;
@@ -27,8 +27,8 @@ export interface ReviewState {
 }
 
 export const NEEDS_REVIEW_LABEL = 'NEEDS REVIEW';
-export const CLEARED_HUMAN_LABEL = 'CLEARED â€” HUMAN VERIFIED';
-export const CLEARED_AUTO_LABEL = 'CLEARED â€” NO ISSUES DETECTED';
+export const CLEARED_HUMAN_LABEL = 'CLEARED - HUMAN VERIFIED';
+export const CLEARED_AUTO_LABEL = 'CLEARED - NO ISSUES DETECTED';
 
 export const LOW_CONFIDENCE_THRESHOLD = 0.75;
 
@@ -58,7 +58,7 @@ export function computeReviewState(input: ReviewStateInput): ReviewState {
 
   if (input.confidence !== null && input.confidence < LOW_CONFIDENCE_THRESHOLD) {
     reasons.push(
-      `Low transcription confidence (${input.confidence.toFixed(2)}) â€” human confirmation required.`
+      `Low transcription confidence (${input.confidence.toFixed(2)}) - human confirmation required.`
     );
   }
 

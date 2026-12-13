@@ -1,4 +1,4 @@
-﻿import {
+import {
   AIReviewResult,
   ApiResponse,
   AuditEvent,
@@ -292,6 +292,62 @@ export class ApiClient {
     } catch {
       return [];
     }
+  }
+
+  static getAudioStreamUrl(recording: { id: number; stored_path: string }): string {
+    if (recording.stored_path && recording.stored_path.startsWith('/demo-data/') && recording.id > 1e12) {
+      return recording.stored_path;
+    }
+    return `${API_BASE}/audio/${recording.id}/stream`;
+  }
+
+  static async saveLiveSession(payload: {
+    reviewer: string;
+    durationSec: number;
+    turns: Array<{
+      turn_idx: number;
+      speaker: string;
+      start_s: number;
+      end_s: number;
+      text: string;
+    }>;
+    audioBlob?: Blob | null;
+    liveEngine: 'meta' | 'demo';
+  }): Promise<{ session: RecordingSession; transcript: Transcript }> {
+    const formData = new FormData();
+    formData.append('reviewer', payload.reviewer);
+    formData.append('durationSec', String(payload.durationSec));
+    formData.append('liveEngine', payload.liveEngine);
+    formData.append('turns', JSON.stringify(payload.turns));
+    if (payload.audioBlob && payload.audioBlob.size > 0) {
+      const ext = payload.audioBlob.type.includes('wav') ? 'wav' : 'webm';
+      formData.append(
+        'audio',
+        payload.audioBlob,
+        `live_court_session_${new Date().toISOString().slice(0, 10)}.${ext}`
+      );
+    }
+
+    const res = await fetch(`${API_BASE}/sessions/live`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    const json: ApiResponse<{ session: RecordingSession; transcript: Transcript }> = await res.json();
+    if (!res.ok || !json.success) {
+      throw new Error(json.error?.message || 'Failed to save live session');
+    }
+    return json.data!;
+  }
+
+  static async getBilingualSummary(recordingId: number): Promise<{
+    summary_en: string;
+    summary_sw: string;
+    model: string;
+  }> {
+    return await request(`/export/${recordingId}/summary`, {
+      method: 'POST',
+    });
   }
 
   static async getLatestExport(recordingId: number): Promise<ExportDocument | null> {

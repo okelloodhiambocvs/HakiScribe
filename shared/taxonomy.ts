@@ -1,4 +1,4 @@
-﻿import { SpeakerRole } from './types';
+import { SpeakerRole } from './types';
 
 export const TAXONOMY_ROLES: SpeakerRole[] = [
   'JUDGE',
@@ -51,6 +51,6 @@ export const ALLOWED_AUDIO_EXTENSIONS = [
 export const MAX_AUDIO_BYTES = 25 * 1024 * 1024; // 25 MB limit
 
 export const WATERMARK_TEXT = 'DRAFT - NOT CERTIFIED';
-export const HEADER_BANNER = 'DRAFT â€” NOT A CERTIFIED RECORD';
+export const HEADER_BANNER = 'DRAFT - NOT A CERTIFIED RECORD';
 export const FOOTER_DISCLAIMER =
   'Draft prepared with AI assistance for review by authorised court staff. Not a certified record.';

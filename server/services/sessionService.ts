@@ -1,5 +1,8 @@
-import { RecordingSession } from '../../shared/types';
+import crypto from 'crypto';
+import { RecordingSession, Transcript, TranscriptSegment } from '../../shared/types';
+import { detectSegmentLanguage } from '../../shared/language';
 import { SessionRepo } from '../db/repositories/sessionRepo';
+import { SegmentRepo } from '../db/repositories/segmentRepo';
 import { AuditRepo } from '../db/repositories/auditRepo';
 import { AudioService } from './audioService';
 
@@ -45,6 +48,99 @@ export class SessionService {
     });
 
     return session;
+  }
+
+  static createLiveSession(data: {
+    reviewer: string;
+    durationSec: number;
+    turns: Array<{
+      turn_idx?: number;
+      speaker: string;
+      start_s: number;
+      end_s: number;
+      text: string;
+    }>;
+    file?: Express.Multer.File;
+    liveEngine?: 'meta' | 'demo';
+  }): { session: RecordingSession; transcript: Transcript } {
+    if (!data.reviewer || !data.reviewer.trim()) {
+      throw new Error('Reviewer name is required to save a live recording session.');
+    }
+    if (!Array.isArray(data.turns) || data.turns.length === 0) {
+      throw new Error('Cannot save live session without any recorded transcript turns.');
+    }
+
+    const reviewer = data.reviewer.trim();
+    const isMeta = data.liveEngine === 'meta';
+    let filename = `live_court_session_${new Date().toISOString().slice(0, 10)}.webm`;
+    let storedPath = '';
+    let sha256 = crypto
+      .createHash('sha256')
+      .update(JSON.stringify(data.turns) + Date.now())
+      .digest('hex');
+    let sizeBytes = Math.max(1024, Math.round((data.durationSec || 1) * 24000));
+    let durationSec = Math.max(1, Number(data.durationSec) || 1);
+
+    if (data.file && data.file.buffer && data.file.buffer.length > 0) {
+      const validated = AudioService.validateAudioFile(data.file);
+      filename = validated.filename;
+      storedPath = validated.storedPath;
+      sha256 = validated.sha256;
+      sizeBytes = validated.sizeBytes;
+      durationSec = validated.durationSec > 0 ? validated.durationSec : durationSec;
+    } else {
+      storedPath = AudioService.getDemoAudioPath();
+    }
+
+    const session = SessionRepo.create({
+      filename,
+      stored_path: storedPath,
+      sha256,
+      size_bytes: sizeBytes,
+      duration_sec: durationSec,
+      uploaded_by: reviewer,
+      synthetic_attestation: true,
+      transcription_source: isMeta ? 'real' : 'mock',
+      transcription_model: isMeta ? 'muse-voice-transcribe-1.0' : 'mock-stream',
+      capture_source: 'live',
+      status: 'TRANSCRIBED',
+      created_at: new Date().toISOString(),
+    });
+
+    const segmentsToInsert: Omit<TranscriptSegment, 'id'>[] = data.turns.map((t, i) => ({
+      recording_id: session.id,
+      idx: typeof t.turn_idx === 'number' ? t.turn_idx : i,
+      speaker: t.speaker || `Speaker ${String.fromCharCode(65 + (i % 8))}`,
+      speaker_label: t.speaker || `Speaker ${String.fromCharCode(65 + (i % 8))}`,
+      start_sec: Number(t.start_s) || 0,
+      end_sec: Number(t.end_s) || Math.max(Number(t.start_s) || 0, 0.5),
+      text_original: (t.text || '').trim(),
+      text_current: (t.text || '').trim(),
+      confidence: null,
+      language: detectSegmentLanguage(t.text || ''),
+    }));
+
+    const inserted = SegmentRepo.bulkInsert(segmentsToInsert);
+
+    AuditRepo.logEvent({
+      recording_id: session.id,
+      actor: reviewer,
+      action: 'SESSION_CREATED',
+      details: `Saved live microphone session (${inserted.length} turns, ${durationSec.toFixed(1)}s, SHA256: ${sha256.slice(0, 12)}...)`,
+      timestamp: new Date().toISOString(),
+    });
+
+    const speakers = Array.from(new Set(inserted.map((s) => s.speaker)));
+    return {
+      session,
+      transcript: {
+        recording_id: session.id,
+        segments: inserted,
+        speakers,
+        total_segments: inserted.length,
+        source: isMeta ? 'real' : 'mock',
+      },
+    };
   }
 
   static loadDemoSession(reviewer: string): RecordingSession {

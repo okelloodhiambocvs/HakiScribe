@@ -2,10 +2,41 @@ import { Request, Response } from 'express';
 import fs from 'fs';
 import { ExportService } from '../services/exportService';
 import { ExportRepo } from '../db/repositories/exportRepo';
+import { SegmentRepo } from '../db/repositories/segmentRepo';
+import { generateWonderSummary } from '../integrations/meta/wonderSummary';
 import { ApiResponse, ExportDocument } from '../../shared/types';
 import { parseIdParam, parseStringParam } from '../utils/params';
 
 export class ExportController {
+  static async generateSummary(
+    req: Request,
+    res: Response<ApiResponse<{ summary_en: string; summary_sw: string; model: string }>>
+  ): Promise<void> {
+    try {
+      const recordingId = parseIdParam(req.params.id);
+      const segments = SegmentRepo.getByRecordingId(recordingId);
+      if (segments.length === 0) {
+        res.status(400).json({
+          success: false,
+          error: { code: 'NO_SEGMENTS', message: 'Cannot summarise recording with no transcript segments.' },
+        });
+        return;
+      }
+      const forceMock = req.body?.forceMock === true || req.body?.forceMock === 'true';
+      const summary = await generateWonderSummary(segments, forceMock);
+      res.json({
+        success: true,
+        data: {
+          summary_en: summary.summaryEn,
+          summary_sw: summary.summarySw,
+          model: summary.model,
+        },
+      });
+    } catch (err: any) {
+      res.status(400).json({ success: false, error: { code: 'SUMMARY_FAILED', message: err.message } });
+    }
+  }
+
   static async generateDocx(req: Request, res: Response<ApiResponse<ExportDocument>>): Promise<void> {
     try {
       const recordingId = parseIdParam(req.params.id);

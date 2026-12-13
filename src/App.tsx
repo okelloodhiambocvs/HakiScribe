@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Sidebar } from './components/Sidebar';
 import { Stepper } from './components/Stepper';
 import { Footer } from './components/Footer';
@@ -50,6 +50,17 @@ export const App: React.FC = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  useEffect(() => {
+    if (localStorage.getItem('hakiscribe_mock_mode') !== null) return;
+    ApiClient.getHealth()
+      .then((health) => {
+        if (health && health.metaMode) {
+          setMockMode(health.metaMode !== 'REAL');
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Sync reviewer to storage
   const handleReviewerChange = (name: string) => {
     setReviewer(name);
@@ -70,6 +81,17 @@ export const App: React.FC = () => {
       setSpeakerRoles([]);
       setParticipants([]);
       setCurrentStep('upload');
+    } else if (rec.status === 'UPLOADED') {
+      setSegments([]);
+      setFlags([]);
+      setCorrections([]);
+      setSpeakerRoles([]);
+      setParticipants([]);
+      AppStorage.setSegments([]);
+      AppStorage.setFlags([]);
+      AppStorage.setCorrections([]);
+      AppStorage.setSpeakerRoles([]);
+      AppStorage.setParticipants([]);
     } else {
       setSegments(AppStorage.getSegments());
       setFlags(AppStorage.getFlags());
@@ -113,10 +135,15 @@ export const App: React.FC = () => {
   };
 
   const handleLoadLiveRecording = (rec: Recording, liveSegments: Segment[]) => {
+    AppStorage.clearAll();
     AppStorage.setRecording(rec);
     AppStorage.setSegments(liveSegments);
     setRecording(rec);
     setSegments(liveSegments);
+    setFlags([]);
+    setCorrections([]);
+    setSpeakerRoles([]);
+    setParticipants([]);
     addToast('Live microphone session saved to review desk.', 'success');
     setCurrentStep('review');
   };

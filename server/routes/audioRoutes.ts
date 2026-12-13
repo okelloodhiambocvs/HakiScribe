@@ -10,4 +10,5 @@ const upload = multer({
 export const audioRouter = Router();
 
 audioRouter.post('/upload', upload.single('audio'), AudioController.upload);
+audioRouter.get('/:id/stream', AudioController.stream);
 audioRouter.post('/:id/transcribe', AudioController.transcribe);

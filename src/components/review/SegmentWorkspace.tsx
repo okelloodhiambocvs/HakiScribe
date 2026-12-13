@@ -1,14 +1,9 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
-import {
-  FileAudio,
-  RotateCcw,
-  AlertCircle,
-  Lock,
-  Edit3,
-  Save,
-} from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Play } from 'lucide-react';
 import { CourtParticipant, Recording, Segment, SpeakerRoleMapping } from '../../types';
 import { resolveSegmentSpeaker } from '../../../shared/participants';
+import { extractKenyanGlossaryMatches, formatLanguageLabel, detectSegmentLanguage } from '../../../shared/language';
+import { ApiClient } from '../../services/apiClient';
 
 interface SegmentWorkspaceProps {
   segment: Segment;
@@ -23,7 +18,7 @@ interface SegmentWorkspaceProps {
 const PRESET_REASONS = [
   'Court honorific / title correction',
   'Statute section / case citation verify',
-  'Code-switching Swahili phrase verbatim',
+  'Code-switching Swahili or Sheng phrase verbatim',
   'Factual number, date, or bail term verify',
   'Speaker attribution correction',
 ];
@@ -91,19 +86,18 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
   const isModifiedFromOriginal = editText !== segment.text_original;
   const isDirty = editText !== segment.text_current;
   const resolved = resolveSegmentSpeaker(segment.speaker_label, speakerRoles, participants);
+  const detectedLang = segment.language && segment.language !== 'und'
+    ? segment.language
+    : detectSegmentLanguage(segment.text_current);
+  const glossaryMatches = extractKenyanGlossaryMatches(segment.text_current);
 
   return (
-    <div className="space-y-4">
-      {/* Passage Audio Player with Speed Control */}
-      <div className="hakiscribe-card space-y-3">
-        <div className="flex items-center justify-between border-b border-[#E8D9B8] pb-2">
+    <div className="space-y-6">
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 rounded-md bg-[#0B3D2C] text-[#FAF7F0] font-bold text-xs">
-              Segment #{segment.idx}
-            </span>
-            <span className="text-xs font-bold text-[#0B3D2C] flex items-center gap-1.5">
-              <FileAudio className="w-3.5 h-3.5 text-[#C9A86A]" />
-              Audio Passage Review
+            <span className="font-bold text-lg text-[#0B3D2C]">
+              Segment #{segment.idx} - Audio Passage Review
             </span>
           </div>
 
@@ -111,47 +105,50 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
             <button
               type="button"
               onClick={handleJumpToPassage}
-              className="flex items-center gap-1 px-2.5 py-1 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] rounded-md text-[11px] font-bold transition-colors"
+              aria-label={`Play from ${segment.start_sec.toFixed(1)}s`}
+              title={`Jump to ${segment.start_sec.toFixed(1)}s`}
+              className="p-1.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] transition-colors"
             >
-              <RotateCcw className="w-3 h-3" />
-              <span>Jump to {segment.start_sec.toFixed(1)}s</span>
+              <Play className="w-3.5 h-3.5" />
             </button>
-            <span className="text-[11px] font-mono text-[#78716C]">
-              {segment.start_sec.toFixed(1)}s â€“ {segment.end_sec.toFixed(1)}s
+            <span className="text-xs font-mono tabular-nums text-[#78716C]">
+              {segment.start_sec.toFixed(1)}s - {segment.end_sec.toFixed(1)}s
             </span>
           </div>
         </div>
 
-        <div
-          className={`px-3 py-2 rounded-lg border text-xs font-bold ${
-            resolved.identified
-              ? 'bg-emerald-50/60 border-emerald-300 text-emerald-900'
-              : 'bg-red-50/60 border-red-300 text-[#B91C1C]'
-          }`}
-        >
-          {resolved.heading}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            className={`text-base font-bold ${
+              resolved.identified ? 'text-emerald-900' : 'text-[#B91C1C]'
+            }`}
+          >
+            {resolved.heading}
+          </div>
+          <span className="text-xs font-semibold text-[#57534E]">
+            Detected Language: {formatLanguageLabel(detectedLang)}
+          </span>
         </div>
 
-        <div className="bg-[#FAF7F0] p-3 rounded-lg border border-[#E8D9B8] flex flex-col sm:flex-row items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
           <audio
             ref={audioRef}
             controls
-            className="w-full sm:flex-1 h-9 rounded"
-            src={recording.stored_path}
+            className="w-full sm:flex-1 h-9"
+            src={ApiClient.getAudioStreamUrl(recording)}
           />
 
-          {/* Speed Controls */}
-          <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-[#E8D9B8] text-[10px] font-bold text-[#78716C]">
+          <div className="flex items-center gap-1 text-xs font-bold text-[#78716C]">
             <span className="px-1 text-[#0B3D2C]">Speed:</span>
             {[0.75, 1.0, 1.25, 1.5].map((rate) => (
               <button
                 key={rate}
                 type="button"
                 onClick={() => handleRateChange(rate)}
-                className={`px-1.5 py-0.5 rounded transition-colors ${
+                className={`px-2 py-1 transition-colors ${
                   playbackRate === rate
                     ? 'bg-[#0B3D2C] text-white'
-                    : 'hover:bg-[#FAF7F0] text-[#1F2A24]'
+                    : 'bg-[#E8D9B8]/50 hover:bg-[#E8D9B8] text-[#1F2A24]'
                 }`}
               >
                 {rate}x
@@ -161,47 +158,37 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         </div>
       </div>
 
-      {/* Side-by-Side Dual Pane Text Workspace */}
-      <div className="hakiscribe-card space-y-4">
-        <div className="flex items-center justify-between border-b border-[#E8D9B8] pb-2">
-          <h3 className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider flex items-center gap-1.5">
-            <Edit3 className="w-3.5 h-3.5 text-[#C9A86A]" />
-            <span>Dual-Pane Transcript Verification Desk</span>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-lg font-bold text-[#0B3D2C]">
+            Dual-Pane Transcript Verification Desk
           </h3>
           {isModifiedFromOriginal && (
-            <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-[#C9A86A]/20 text-[#0B3D2C]">
-              Human Corrected
+            <span className="text-xs font-bold uppercase tracking-wider text-[#0B3D2C]">
+              [Human Corrected]
             </span>
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-          {/* Original Text (Immutable) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-bold text-[#78716C] uppercase text-[10px]">
-              <span className="flex items-center gap-1">
-                <Lock className="w-3 h-3 text-[#78716C]" />
-                Original ASR Output (Immutable)
-              </span>
-              <span className="text-[10px] font-mono text-[#78716C]">Read-only</span>
+            <label className="flex items-center justify-between font-bold text-[#78716C] uppercase text-xs">
+              <span>Initial Transcript (Immutable)</span>
+              <span className="text-xs font-mono text-[#78716C]">Read-only</span>
             </label>
-            <div className="p-3 bg-stone-50 border border-stone-200 rounded-lg text-stone-700 italic min-h-[96px] text-xs leading-relaxed select-text font-serif">
+            <div className="py-2 text-stone-700 italic min-h-[84px] text-base leading-relaxed select-text font-serif">
               "{segment.text_original}"
             </div>
-            <p className="text-[10px] text-[#78716C]">
+            <p className="text-xs text-[#78716C]">
               Locked into the immutable audit ledger. Preserved for appeals and verification.
             </p>
           </div>
 
-          {/* Current Human Editable Text */}
           <div className="space-y-1.5">
-            <label className="flex items-center justify-between font-bold text-[#0B3D2C] uppercase text-[10px]">
-              <span className="flex items-center gap-1">
-                <Edit3 className="w-3 h-3 text-[#C9A86A]" />
-                Current Verified Record (Editable)
-              </span>
+            <label className="flex items-center justify-between font-bold text-[#0B3D2C] uppercase text-xs">
+              <span>Current Verified Record (Editable)</span>
               {isDirty && (
-                <span className="text-[10px] text-[#B45309] font-bold">Unsaved changes</span>
+                <span className="text-xs text-[#B45309] font-bold">Unsaved changes</span>
               )}
             </label>
             <textarea
@@ -212,49 +199,59 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
               }}
               disabled={!hasReviewer}
               rows={4}
-              className="w-full p-3 bg-[#FAF7F0] border border-[#C9A86A] rounded-lg text-[#1F2A24] font-medium text-xs leading-relaxed focus:ring-2 focus:ring-[#0B3D2C] focus:outline-none resize-none font-sans"
+              className="w-full p-3 bg-white border border-[#C9A86A] text-[#1F2A24] text-base leading-relaxed focus:ring-1 focus:ring-[#0B3D2C] focus:outline-none resize-none font-sans"
               placeholder="Edit transcript text..."
               aria-label="Verified transcript text"
             />
-            <p className="text-[10px] text-[#78716C]">
+            <p className="text-xs text-[#78716C]">
               Modifications are saved with full before/after diffs and mandatory reviewer attribution.
             </p>
           </div>
         </div>
 
-        {/* Unified Diff Display */}
+        {glossaryMatches.length > 0 && (
+          <div className="py-2 text-sm space-y-1">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#0B3D2C]">
+              Kiswahili &amp; Sheng Reference Notes (Verbatim Text Unchanged)
+            </div>
+            <ul className="space-y-0.5 text-[#1F2A24]">
+              {glossaryMatches.map((gm, idx) => (
+                <li key={`${gm.language}-${gm.term}-${idx}`}>
+                  <strong className="text-[#0B3D2C]">"{gm.term}"</strong> ({gm.language === 'sheng' ? 'Sheng' : 'Kiswahili'}) - English: {gm.englishGloss}; Kiswahili: {gm.swahiliGloss}.
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {isModifiedFromOriginal && (
-          <div className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-xs font-mono space-y-1">
-            <span className="text-[#78716C] block font-bold text-[10px] uppercase tracking-wider">
+          <div className="text-sm font-mono space-y-1">
+            <span className="text-[#78716C] block font-bold text-xs uppercase tracking-wider">
               Audit Diff: Original vs Current Record
             </span>
-            <div className="text-[#B91C1C] bg-red-50/80 p-1.5 rounded leading-normal border border-red-100">
+            <div className="text-[#B91C1C] leading-normal">
               - {segment.text_original}
             </div>
-            <div className="text-[#137333] bg-emerald-50/80 p-1.5 rounded leading-normal border border-emerald-100">
+            <div className="text-[#137333] leading-normal">
               + {editText}
             </div>
           </div>
         )}
 
-        {/* Validation Error Banner */}
         {validationError && (
-          <div className="p-2.5 bg-amber-50 border border-[#B45309] rounded-lg text-xs font-medium text-[#B45309] flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{validationError}</span>
+          <div className="text-base font-medium text-[#B45309]">
+            {validationError}
           </div>
         )}
 
-        {/* Mandatory Edit Reason Section */}
-        <div className="pt-2 border-t border-[#E8D9B8] space-y-3">
+        <div className="pt-1 space-y-3">
           <div className="flex items-center justify-between">
-            <label className="block text-xs font-bold text-[#0B3D2C]">
+            <label className="block text-sm font-bold text-[#0B3D2C]">
               Mandatory Edit Reason <span className="text-[#B91C1C]">*</span>
             </label>
-            <span className="text-[10px] text-[#78716C]">Required for judicial compliance</span>
+            <span className="text-xs text-[#78716C]">Required for judicial compliance</span>
           </div>
 
-          {/* Quick Preset Buttons */}
           <div className="flex flex-wrap gap-1.5">
             {PRESET_REASONS.map((preset) => (
               <button
@@ -265,10 +262,10 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
                   setEditReason(preset);
                   setValidationError(null);
                 }}
-                className={`text-[10px] px-2.5 py-1 rounded-md border transition-colors ${
+                className={`text-xs px-2.5 py-1 transition-colors ${
                   editReason === preset
-                    ? 'bg-[#0B3D2C] text-[#FAF7F0] border-[#0B3D2C]'
-                    : 'bg-white hover:bg-[#FAF7F0] text-[#1F2A24] border-[#E8D9B8]'
+                    ? 'bg-[#0B3D2C] text-[#FAF7F0] font-semibold'
+                    : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#1F2A24]'
                 }`}
               >
                 {preset}
@@ -286,25 +283,24 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
                 setValidationError(null);
               }}
               disabled={!hasReviewer}
-              className="grow px-3 py-2 text-xs bg-[#FAF7F0] border border-[#C9A86A] rounded-lg text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+              className="grow px-3 py-2 text-sm bg-white border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
             />
             <button
               type="button"
               onClick={handleSave}
               disabled={!hasReviewer || !editReason.trim() || !isDirty}
-              className={`flex items-center justify-center gap-1.5 px-5 py-2 rounded-lg font-bold text-xs transition-all shadow-xs ${
+              className={`px-5 py-2 font-bold text-sm transition-colors whitespace-nowrap ${
                 hasReviewer && editReason.trim() && isDirty
                   ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                   : 'bg-stone-200 text-stone-400 cursor-not-allowed'
               }`}
             >
-              <Save className="w-3.5 h-3.5" />
-              <span>Save Correction</span>
+              Save Correction
             </button>
           </div>
 
           {!hasReviewer && (
-            <p className="text-[11px] text-[#B45309] font-medium">
+            <p className="text-sm text-[#B45309] font-medium">
               Enter your reviewer name in the left panel to unlock transcript editing.
             </p>
           )}
@@ -313,3 +309,4 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
     </div>
   );
 };
+

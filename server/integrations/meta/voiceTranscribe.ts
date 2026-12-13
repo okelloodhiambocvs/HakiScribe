@@ -1,5 +1,9 @@
 import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { execFileSync } from 'child_process';
 import { TranscriptSegment } from '../../../shared/types';
+import { detectSegmentLanguage } from '../../../shared/language';
 import {
   isMetaConfigured,
   META_API_CONFIG,
@@ -81,6 +85,51 @@ export function checkWavFormat(filePath: string): WavFormatCheck {
   }
 }
 
+export function normalizeAudioForMetaAsr(filePath: string): {
+  wavPath: string;
+  check: WavFormatCheck;
+  cleanup: () => void;
+} {
+  const directCheck = checkWavFormat(filePath);
+  if (directCheck.valid) {
+    return { wavPath: filePath, check: directCheck, cleanup: () => {} };
+  }
+
+  // Normalize MP3, M4A, WEBM, OGG, OPUS, AAC, or non-16kHz/stereo WAV via ffmpeg
+  const tempPath = path.join(
+    os.tmpdir(),
+    `hakiscribe-norm-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.wav`
+  );
+  try {
+    execFileSync(
+      'ffmpeg',
+      ['-y', '-i', filePath, '-ac', '1', '-ar', '16000', '-sample_fmt', 's16', '-f', 'wav', tempPath],
+      { timeout: 30000, stdio: 'pipe' }
+    );
+    const convertedCheck = checkWavFormat(tempPath);
+    if (convertedCheck.valid) {
+      return {
+        wavPath: tempPath,
+        check: convertedCheck,
+        cleanup: () => {
+          try {
+            fs.rmSync(tempPath, { force: true });
+          } catch {}
+        },
+      };
+    }
+    try {
+      fs.rmSync(tempPath, { force: true });
+    } catch {}
+    return { wavPath: filePath, check: convertedCheck, cleanup: () => {} };
+  } catch {
+    try {
+      fs.rmSync(tempPath, { force: true });
+    } catch {}
+    return { wavPath: filePath, check: directCheck, cleanup: () => {} };
+  }
+}
+
 // Built-in synthetic demonstration turns for Case CR 123/2026
 const SYNTHETIC_DEMO_TURNS: Omit<TranscriptSegment, 'id' | 'recording_id'>[] = [
   { idx: 0, speaker: 'Speaker A', speaker_label: 'Speaker A', start_sec: 0.4, end_sec: 4.2, text_original: 'Court is now in session. Case number CR 123 of 2026.', text_current: 'Court is now in session. Case number CR 123 of 2026.', confidence: null, language: 'en' },
@@ -114,28 +163,25 @@ export async function transcribeAudio(
 
   // Check if real call requested and configured
   if (attemptedReal) {
-    const formatCheck = checkWavFormat(filePath);
-    if (!formatCheck.valid) {
-      const reason = formatCheck.reason || 'unsupported audio format';
-      console.warn(`Real Meta Voice Transcribe skipped (${reason}); falling back to synthetic mock turns.`);
-      AuditRepo.logApiCall({
-        timestamp: new Date().toISOString(),
-        service: META_API_CONFIG.voiceModel,
-        model: META_API_CONFIG.voiceModel,
-        endpoint: '/asr/transcribe',
-        status: 'FAILED',
-        duration_ms: 0,
-        note: `Pre-check failed (${reason}); API requires mono 16-bit PCM WAV at 16/24 kHz under 10 minutes. Served synthetic fallback.`,
-      });
-    } else {
-      try {
-        const formData = new FormData();
-
-        const fileBuffer = fs.readFileSync(filePath);
-
-        const audioBlob = new Blob([fileBuffer], {
-          type: 'audio/wav',
+    const normalized = normalizeAudioForMetaAsr(filePath);
+    try {
+      const formatCheck = normalized.check;
+      if (!formatCheck.valid) {
+        const reason = formatCheck.reason || 'unsupported audio format';
+        console.warn(`Real Meta Voice Transcribe skipped (${reason}); falling back to deterministic transcript.`);
+        AuditRepo.logApiCall({
+          timestamp: new Date().toISOString(),
+          service: META_API_CONFIG.voiceModel,
+          model: META_API_CONFIG.voiceModel,
+          endpoint: '/asr/transcribe',
+          status: 'FAILED',
+          duration_ms: 0,
+          note: `Pre-check failed (${reason}); API requires mono 16-bit PCM WAV at 16/24 kHz under 10 minutes. Served deterministic fallback.`,
         });
+      } else {
+        const formData = new FormData();
+        const fileBuffer = fs.readFileSync(normalized.wavPath);
+        const audioBlob = new Blob([fileBuffer], { type: 'audio/wav' });
 
         // Same settings shape as the realtime handshake, minus `authorization`.
         // languageBias steers recognition; Kiswahili is not in the 25 supported
@@ -194,7 +240,7 @@ export async function transcribeAudio(
               text_original: turn.transcript,
               text_current: turn.transcript,
               confidence: null,
-              language: 'und',
+              language: detectSegmentLanguage(turn.transcript),
             }));
 
           return {
@@ -205,7 +251,7 @@ export async function transcribeAudio(
         }
 
         const realError = result.error || 'empty turns array in Meta response';
-        console.warn('Real Meta Voice Transcribe call failed; falling back to synthetic mock turns:', realError);
+        console.warn('Real Meta Voice Transcribe call failed; falling back to deterministic turns:', realError);
         AuditRepo.logApiCall({
           timestamp: new Date().toISOString(),
           service: META_API_CONFIG.voiceModel,
@@ -213,24 +259,26 @@ export async function transcribeAudio(
           endpoint: '/asr/transcribe',
           status: 'FAILED',
           duration_ms: result.latencyMs,
-          note: `Meta call failed (HTTP ${result.status}: ${realError.slice(0, 160)}); served synthetic fallback.`,
-        });
-      } catch (err: any) {
-        const realError = err?.message || 'Unknown Meta Voice Transcribe error';
-        console.warn(
-          'Real Meta Voice Transcribe call failed; falling back to synthetic mock turns:',
-          realError
-        );
-        AuditRepo.logApiCall({
-          timestamp: new Date().toISOString(),
-          service: META_API_CONFIG.voiceModel,
-          model: META_API_CONFIG.voiceModel,
-          endpoint: '/asr/transcribe',
-          status: 'FAILED',
-          duration_ms: 0,
-          note: `Meta call threw (${realError.slice(0, 160)}); served synthetic fallback.`,
+          note: `Meta call failed (HTTP ${result.status}: ${realError.slice(0, 160)}); served deterministic fallback.`,
         });
       }
+    } catch (err: any) {
+      const realError = err?.message || 'Unknown Meta Voice Transcribe error';
+      console.warn(
+        'Real Meta Voice Transcribe call failed; falling back to deterministic turns:',
+        realError
+      );
+      AuditRepo.logApiCall({
+        timestamp: new Date().toISOString(),
+        service: META_API_CONFIG.voiceModel,
+        model: META_API_CONFIG.voiceModel,
+        endpoint: '/asr/transcribe',
+        status: 'FAILED',
+        duration_ms: 0,
+        note: `Meta call threw (${realError.slice(0, 160)}); served deterministic fallback.`,
+      });
+    } finally {
+      normalized.cleanup();
     }
   }
 

@@ -1,5 +1,4 @@
 import React from 'react';
-import { Upload, FileAudio, CheckSquare, Download } from 'lucide-react';
 import { Step } from '../types';
 
 interface StepperProps {
@@ -15,49 +14,32 @@ export const Stepper: React.FC<StepperProps> = ({
   hasRecording,
   hasTranscript,
 }) => {
-  const steps: { id: Step; label: string; icon: React.ReactNode; enabled: boolean }[] = [
-    { id: 'upload', label: '1. Upload', icon: <Upload className="w-4 h-4" />, enabled: true },
-    {
-      id: 'transcribe',
-      label: '2. Transcribe',
-      icon: <FileAudio className="w-4 h-4" />,
-      enabled: hasRecording,
-    },
-    {
-      id: 'review',
-      label: '3. Review transcript',
-      icon: <CheckSquare className="w-4 h-4" />,
-      enabled: hasTranscript,
-    },
-    {
-      id: 'export',
-      label: '4. Download document',
-      icon: <Download className="w-4 h-4" />,
-      enabled: hasTranscript,
-    },
+  const steps: { id: Step; label: string; enabled: boolean }[] = [
+    { id: 'upload', label: 'Upload', enabled: true },
+    { id: 'transcribe', label: 'Transcribe', enabled: hasRecording },
+    { id: 'review', label: 'Review transcript', enabled: hasTranscript },
+    { id: 'export', label: 'Download document', enabled: hasTranscript },
   ];
 
   return (
     <div className="w-full mb-6">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-4">
         {steps.map((s) => {
           const isActive = currentStep === s.id;
           return (
             <button
               key={s.id}
+              type="button"
               disabled={!s.enabled}
               onClick={() => onSelectStep(s.id)}
-              className={`flex items-center justify-center gap-2 px-3 py-3 rounded-xl font-bold text-sm transition-all duration-150 border ${
+              className={`flex items-center justify-center px-3 py-2.5 font-bold text-sm transition-colors duration-150 ${
                 isActive
-                  ? 'bg-[#0B3D2C] text-[#FAF7F0] border-[#0B3D2C] shadow-md scale-[1.01]'
+                  ? 'bg-[#0B3D2C] text-[#FAF7F0]'
                   : s.enabled
-                  ? 'bg-[#FFFFFF] text-[#0B3D2C] border-[#E8D9B8] hover:bg-[#FAF7F0] hover:border-[#C9A86A]'
-                  : 'bg-[#FAF7F0]/60 text-gray-400 border-gray-200 cursor-not-allowed opacity-60'
+                  ? 'bg-transparent text-[#0B3D2C] hover:text-[#8A6D2F]'
+                  : 'bg-transparent text-gray-400 cursor-not-allowed opacity-50'
               }`}
             >
-              <span className={isActive ? 'text-[#C9A86A]' : s.enabled ? 'text-[#0B3D2C]' : 'text-gray-400'}>
-                {s.icon}
-              </span>
               <span>{s.label}</span>
             </button>
           );
@@ -66,3 +48,4 @@ export const Stepper: React.FC<StepperProps> = ({
     </div>
   );
 };
+

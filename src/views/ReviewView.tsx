@@ -1,9 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  ArrowRight,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRole, SpeakerRoleMapping } from '../types';
 import { SegmentList } from '../components/review/SegmentList';
 import { SegmentWorkspace } from '../components/review/SegmentWorkspace';
@@ -92,14 +87,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   if (!recording) {
     return (
-      <div className="hakiscribe-card text-center py-12 space-y-3">
-        <AlertCircle className="w-12 h-12 text-[#C9A86A] mx-auto" />
+      <div className="text-center py-12 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No recording session loaded</h3>
-        <p className="text-xs text-[#57534E]">Upload or record court hearing audio before review.</p>
+        <p className="text-base text-[#57534E]">Upload or record court hearing audio before review.</p>
         <button
           type="button"
           onClick={onNavigateToUpload}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold rounded-lg text-xs hover:bg-[#082E21]"
+          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Audio Ingestion
         </button>
@@ -109,14 +103,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   if (segments.length === 0) {
     return (
-      <div className="hakiscribe-card text-center py-12 space-y-3">
-        <AlertCircle className="w-12 h-12 text-[#C9A86A] mx-auto" />
+      <div className="text-center py-12 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No transcript available</h3>
-        <p className="text-xs text-[#57534E]">Run speech recognition and diarization to generate segments.</p>
+        <p className="text-base text-[#57534E]">Run speech recognition and diarization to generate segments.</p>
         <button
           type="button"
           onClick={onNavigateToTranscribe}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold rounded-lg text-xs hover:bg-[#082E21]"
+          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Transcription
         </button>
@@ -281,19 +274,18 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const currentRoleMapping = speakerRoles.find((r) => r.speaker_label === selectedSegment.speaker_label);
 
   return (
-    <div className="space-y-6">
-      {/* Title & Top Toolbar */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#E8D9B8]">
+    <div className="space-y-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0B3D2C] flex items-center gap-2">
-            <span>Stage 3 â€” Human-in-the-Loop Transcript Review Desk</span>
+          <h2 className="text-2xl font-bold text-[#0B3D2C]">
+            Human-in-the-Loop Transcript Review Desk
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
-            File: <strong>{recording.filename}</strong> Â· Reviewer:{' '}
-            <strong>{reviewer || 'Unassigned'}</strong> Â· Duration:{' '}
+          <p className="text-base text-[#57534E] mt-1">
+            File: <strong>{recording.filename}</strong> / Reviewer:{' '}
+            <strong>{reviewer || 'Unassigned'}</strong> / Duration:{' '}
             <strong>{recording.duration_sec.toFixed(1)}s</strong>
             {isRunningAiReview && (
-              <span className="ml-2 text-[#B45309] font-semibold">AI review runningâ€¦</span>
+              <span className="ml-2 text-[#B45309] font-semibold">AI review running...</span>
             )}
           </p>
         </div>
@@ -302,35 +294,28 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           <button
             type="button"
             onClick={onNavigateToExport}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors shadow-xs self-start md:self-auto"
+            className="px-4 py-2 text-sm font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors self-start md:self-auto whitespace-nowrap"
           >
-            <span>Proceed to Export Draft</span>
-            <ArrowRight className="w-3.5 h-3.5 text-[#C9A86A]" />
+            Proceed to Export Draft
           </button>
         )}
       </div>
 
-      {/* AI Guardrail Summary Banner (when review has run) */}
       {aiReviewSummary && (
-        <div className="p-3.5 bg-emerald-50/60 border border-emerald-300 rounded-xl text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-2xs">
-          <div className="flex items-center gap-2 text-emerald-900 font-semibold">
-            <CheckCircle2 className="w-4 h-4 text-[#137333] shrink-0" />
-            <span>
-              AI Review complete: <strong>{aiReviewSummary.created}</strong> verified flags created Â·{' '}
-              <strong>{aiReviewSummary.dropped}</strong> unquoted hallucinations rejected by strict quote guardrail.
-            </span>
+        <div className="text-base flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-emerald-900">
+          <div className="font-semibold">
+            AI Review complete: <strong>{aiReviewSummary.created}</strong> verified flags created /{' '}
+            <strong>{aiReviewSummary.dropped}</strong> unquoted hallucinations rejected by strict quote guardrail.
           </div>
-          <span className="text-[10px] uppercase font-bold text-emerald-800 bg-white border border-emerald-200 px-2 py-0.5 rounded-full">
+          <span className="text-xs uppercase font-bold text-emerald-800">
             Evidence Verified: 100%
           </span>
         </div>
       )}
 
-      {/* Flag Jump Toolbar */}
       {unresolvedSegmentIndices.length > 0 && (
-        <div className="p-2.5 bg-[#FAF7F0] border border-[#C9A86A] rounded-xl text-xs flex flex-wrap items-center gap-2">
-          <span className="font-bold text-[#0B3D2C] flex items-center gap-1 text-[11px]">
-            <AlertCircle className="w-3.5 h-3.5 text-[#B45309]" />
+        <div className="text-base flex flex-wrap items-center gap-2">
+          <span className="font-bold text-[#0B3D2C] text-sm">
             Jump to segment with open flags ({openCount}):
           </span>
           {unresolvedSegmentIndices.map((idx) => (
@@ -338,10 +323,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               key={idx}
               type="button"
               onClick={() => setSelectedIdx(idx)}
-              className={`px-2 py-0.5 rounded text-[10px] font-bold border transition-colors ${
+              className={`px-2 py-0.5 text-xs font-bold transition-colors ${
                 selectedIdx === idx
-                  ? 'bg-[#0B3D2C] text-white border-[#0B3D2C]'
-                  : 'bg-white hover:bg-[#E8D9B8] text-[#0B3D2C] border-[#E8D9B8]'
+                  ? 'bg-[#0B3D2C] text-white'
+                  : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#0B3D2C]'
               }`}
             >
               #{idx} ({unresolvedBySegment[idx].length})

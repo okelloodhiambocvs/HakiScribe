@@ -1,4 +1,4 @@
-﻿import { describe, it, before } from 'node:test';
+import { describe, it, before } from 'node:test';
 import assert from 'node:assert';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -151,7 +151,7 @@ describe('Participant Identification & Review-State Suite', () => {
       for (const seg of speakerC) {
         const resolved = resolveSegmentSpeaker(seg.speaker_label, roles, names);
         assert.strictEqual(resolved.identified, true);
-        assert.strictEqual(resolved.heading, 'JOHN OTIENO â€” PROSECUTOR');
+        assert.strictEqual(resolved.heading, 'JOHN OTIENO - PROSECUTOR');
       }
     });
 
@@ -311,7 +311,7 @@ describe('Participant Identification & Review-State Suite', () => {
           created_by: 'Clerk',
           created_at: '2026-11-03T00:00:00Z',
         }),
-        'MARY ACHIENG â€” MAGISTRATE'
+        'MARY ACHIENG - MAGISTRATE'
       );
       assert.strictEqual(
         formatParticipantHeading({
@@ -327,7 +327,7 @@ describe('Participant Identification & Review-State Suite', () => {
           created_by: 'Clerk',
           created_at: '2026-11-03T00:00:00Z',
         }),
-        'JANE WANJIKU â€” WITNESS (PW1)'
+        'JANE WANJIKU - WITNESS (PW1)'
       );
     });
   });
@@ -383,14 +383,14 @@ describe('Participant Identification & Review-State Suite', () => {
       const untouched = computeReviewState(baseInput);
       assert.strictEqual(untouched.status, 'CLEARED');
       assert.strictEqual(untouched.verifiedByHuman, false);
-      assert.strictEqual(untouched.statusLabel, 'CLEARED â€” NO ISSUES DETECTED');
+      assert.strictEqual(untouched.statusLabel, 'CLEARED - NO ISSUES DETECTED');
 
       const corrected = computeReviewState({
         ...baseInput,
         corrections: [{ reviewer_name: 'Reviewer Kamau' }],
       });
       assert.strictEqual(corrected.verifiedByHuman, true);
-      assert.strictEqual(corrected.statusLabel, 'CLEARED â€” HUMAN VERIFIED');
+      assert.strictEqual(corrected.statusLabel, 'CLEARED - HUMAN VERIFIED');
 
       const decided = computeReviewState({
         ...baseInput,

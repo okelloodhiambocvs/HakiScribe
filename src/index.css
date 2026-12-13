@@ -26,27 +26,26 @@
   body {
     background-color: var(--cream-bg);
     color: var(--text-dark);
+    font-size: 16px;
+    line-height: 1.6;
     font-family: "Futura", "Futura PT", "Jost", "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
   }
 }
 
 .hakiscribe-card {
-  background-color: #FFFFFF;
-  border: 1px solid #E8D9B8;
-  border-top: 3px solid #C9A86A;
-  border-radius: 0.75rem;
-  box-shadow: 0 1px 4px rgba(8, 46, 33, 0.12);
-  padding: 1rem 1.25rem;
+  background-color: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
 }
 
 .draft-watermark {
-  background-color: #FAF7F0;
-  border: 2px dashed #C9A86A;
+  background-color: transparent;
+  border: none;
   color: #0B3D2C;
   font-weight: 800;
   text-align: center;
-  padding: 1rem;
-  border-radius: 0.5rem;
+  padding: 0.5rem 0;
   letter-spacing: 0.05em;
 }
 
@@ -62,3 +61,66 @@
   background: #C9A86A;
   border-radius: 3px;
 }
+
+@keyframes scaleSway {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes wavePulse {
+  0%, 100% {
+    transform: scaleY(0.55);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes floatGentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes roadDashMove {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.animate-scale-sway {
+  transform-origin: 140px 76px;
+  animation: scaleSway 5s ease-in-out infinite;
+}
+
+.animate-wave-bar {
+  transform-origin: center bottom;
+  animation: wavePulse 2.2s ease-in-out infinite;
+}
+
+.animate-float-gentle {
+  animation: floatGentle 4.5s ease-in-out infinite;
+}
+
+.animate-road-dash {
+  animation: roadDashMove 2.8s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-scale-sway,
+  .animate-wave-bar,
+  .animate-float-gentle,
+  .animate-road-dash {
+    animation: none;
+  }
+}
+

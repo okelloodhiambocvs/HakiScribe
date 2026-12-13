@@ -1,15 +1,5 @@
-﻿import React, { useState } from 'react';
-import {
-  Sparkles,
-  CheckCircle2,
-  XCircle,
-  HelpCircle,
-  Quote,
-  AlertTriangle,
-  ArrowRight,
-  Filter,
-} from 'lucide-react';
-import { Flag, FlagType } from '../../types';
+import React, { useState } from 'react';
+import { Flag } from '../../types';
 
 interface FlagListProps {
   flags: Flag[];
@@ -77,16 +67,13 @@ export const FlagList: React.FC<FlagListProps> = ({
   });
 
   return (
-    <div className="hakiscribe-card space-y-4">
-      {/* Header & Category Filter Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E8D9B8] pb-3">
-        <h3 className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider flex items-center gap-1.5">
-          <Sparkles className="w-4 h-4 text-[#C9A86A]" />
-          <span>AI Review Guardrail Flags ({flags.length})</span>
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <h3 className="text-lg font-bold text-[#0B3D2C]">
+          Review Guardrail Flags ({flags.length})
         </h3>
 
-        {/* Filter Pills */}
-        <div className="flex flex-wrap gap-1 text-[10px]">
+        <div className="flex flex-wrap gap-1 text-xs">
           {[
             { id: 'ALL', label: 'All' },
             { id: 'UNCLEAR', label: 'Unclear' },
@@ -99,10 +86,10 @@ export const FlagList: React.FC<FlagListProps> = ({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`px-2 py-0.5 rounded-md font-semibold transition-colors ${
+              className={`px-2.5 py-1 font-semibold transition-colors ${
                 categoryFilter === cat.id
                   ? 'bg-[#0B3D2C] text-white'
-                  : 'bg-[#FAF7F0] text-[#78716C] hover:bg-[#E8D9B8]'
+                  : 'bg-[#E8D9B8]/60 text-[#57534E] hover:bg-[#E8D9B8]'
               }`}
             >
               {cat.label}
@@ -112,18 +99,18 @@ export const FlagList: React.FC<FlagListProps> = ({
       </div>
 
       {validationError && (
-        <div className="p-2.5 bg-amber-50 border border-[#B45309] rounded-lg text-xs font-medium text-[#B45309]">
+        <div className="text-base font-medium text-[#B45309]">
           {validationError}
         </div>
       )}
 
       {filteredFlags.length === 0 ? (
-        <div className="text-center py-6 text-xs text-[#78716C] space-y-1">
+        <div className="text-center py-4 text-base text-[#78716C] space-y-1">
           <p className="italic">No flags under the "{categoryFilter}" category on this segment.</p>
-          <p className="text-[10px]">AI review runs automatically when the desk opens with a new transcript.</p>
+          <p className="text-sm">Automated review runs when the desk opens with a new transcript.</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-6">
           {filteredFlags.map((flag) => {
             const isResolved = flag.status === 'RESOLVED';
             const isDismissed = flag.status === 'DISMISSED';
@@ -134,80 +121,63 @@ export const FlagList: React.FC<FlagListProps> = ({
             return (
               <div
                 key={flag.id}
-                className={`p-3.5 rounded-xl border text-xs space-y-2.5 transition-all ${
-                  isResolved
-                    ? 'bg-emerald-50/40 border-emerald-300'
-                    : isDismissed
-                    ? 'bg-stone-50 border-stone-200 opacity-75'
-                    : isRetained
-                    ? 'bg-amber-50/50 border-amber-300'
-                    : 'bg-[#FAF7F0] border-[#C9A86A] shadow-xs'
-                }`}
+                className={`text-base space-y-2 ${isDismissed ? 'opacity-70' : ''}`}
               >
-                {/* Flag Header: Category, Severity, Status */}
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[#0B3D2C] bg-white px-2 py-0.5 rounded border border-[#E8D9B8] text-[10px] uppercase tracking-wider">
+                    <span className="font-bold text-[#0B3D2C] text-sm uppercase tracking-wider">
                       {flag.flag_type.replace(/_/g, ' ')}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded font-extrabold text-[9px] uppercase tracking-wider ${
+                      className={`font-extrabold text-xs uppercase tracking-wider ${
                         flag.severity === 'HIGH'
-                          ? 'bg-red-100 text-[#B91C1C]'
+                          ? 'text-[#B91C1C]'
                           : flag.severity === 'MEDIUM'
-                          ? 'bg-amber-100 text-[#B45309]'
-                          : 'bg-stone-100 text-stone-700'
+                          ? 'text-[#B45309]'
+                          : 'text-stone-600'
                       }`}
                     >
-                      {flag.severity}
+                      [{flag.severity}]
                     </span>
                   </div>
 
                   <span
-                    className={`font-bold px-2 py-0.5 rounded text-[10px] uppercase tracking-wider ${
+                    className={`font-bold text-xs uppercase tracking-wider ${
                       isResolved
-                        ? 'bg-emerald-100 text-emerald-800'
+                        ? 'text-emerald-800'
                         : isDismissed
-                        ? 'bg-stone-200 text-stone-700'
-                        : isRetained
-                        ? 'bg-amber-100 text-amber-800'
-                        : 'bg-amber-100 text-amber-900 border border-amber-300'
+                        ? 'text-stone-600'
+                        : 'text-amber-800'
                     }`}
                   >
                     {flag.status}
                   </span>
                 </div>
 
-                {/* Verbatim Quoted Evidence Guardrail */}
-                <div className="bg-white p-2.5 rounded-lg border border-[#E8D9B8] text-[11px] text-[#1F2A24] space-y-1">
-                  <div className="flex items-center gap-1 text-[10px] font-bold text-[#78716C] uppercase">
-                    <Quote className="w-3 h-3 text-[#C9A86A]" />
-                    <span>Verbatim Evidence Quote:</span>
+                <div className="text-base text-[#1F2A24] space-y-0.5">
+                  <div className="text-xs font-bold text-[#78716C] uppercase tracking-wider">
+                    Verbatim Evidence Quote
                   </div>
-                  <div className="font-mono italic text-[#0B3D2C] pl-2 border-l-2 border-[#C9A86A]">
+                  <div className="font-mono italic text-[#0B3D2C] text-sm">
                     "{flag.evidence}"
                   </div>
                 </div>
 
-                {/* Explanation */}
-                <p className="text-[#1F2A24] font-medium leading-relaxed">{flag.message}</p>
+                <p className="text-[#1F2A24] leading-relaxed">{flag.message}</p>
 
-                {/* AI Suggestion */}
                 {flag.suggestion && (
-                  <div className="p-2.5 bg-white border border-[#C9A86A] rounded-lg text-[11px] space-y-1">
-                    <div className="text-[10px] font-bold text-[#0B3D2C] uppercase flex items-center gap-1">
-                      <Sparkles className="w-3 h-3 text-[#C9A86A]" />
-                      <span>Suggested Modification:</span>
+                  <div className="text-base space-y-0.5">
+                    <div className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider">
+                      Suggested Modification
                     </div>
-                    <div className="font-medium text-[#0B3D2C] pl-2 border-l-2 border-[#137333]">
+                    <div className="font-medium text-[#0B3D2C]">
                       "{flag.suggestion}"
                     </div>
                   </div>
                 )}
 
-                {/* Review Actions (when open or retained) */}
                 {isOpen || isRetained ? (
-                  <div className="pt-2 border-t border-[#E8D9B8] space-y-2">
+                  <div className="pt-1 space-y-2">
                     <input
                       type="text"
                       placeholder="Reason for flag decision (mandatory for dismiss/retain)..."
@@ -216,7 +186,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                         setReasons({ ...reasons, [flag.id]: e.target.value });
                         setValidationError(null);
                       }}
-                      className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+                      className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
                     />
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -224,37 +194,34 @@ export const FlagList: React.FC<FlagListProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAction(flag, 'ACCEPT', flag.suggestion!)}
-                          className="flex items-center gap-1 px-3 py-1 bg-[#137333] hover:bg-[#0e5726] text-white font-bold rounded-lg text-xs transition-colors shadow-2xs"
+                          className="px-3.5 py-1.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Accept Suggestion</span>
+                          Accept Suggestion
                         </button>
                       )}
 
                       <button
                         type="button"
                         onClick={() => handleAction(flag, 'DISMISS')}
-                        className="flex items-center gap-1 px-3 py-1 bg-white hover:bg-[#FAF7F0] text-[#1F2A24] border border-[#E8D9B8] font-semibold rounded-lg text-xs transition-colors"
+                        className="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-[#B91C1C] font-semibold text-sm transition-colors"
                       >
-                        <XCircle className="w-3.5 h-3.5 text-[#B91C1C]" />
-                        <span>Dismiss Flag</span>
+                        Dismiss Flag
                       </button>
 
                       <button
                         type="button"
                         onClick={() => handleAction(flag, 'RETAIN')}
-                        className="flex items-center gap-1 px-3 py-1 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] font-semibold rounded-lg text-xs transition-colors"
+                        className="px-3.5 py-1.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-sm transition-colors"
                       >
-                        <HelpCircle className="w-3.5 h-3.5 text-[#B45309]" />
-                        <span>Retain for Review</span>
+                        Retain for Review
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="text-[11px] text-[#78716C] italic pt-1 border-t border-[#E8D9B8]">
+                  <div className="text-sm text-[#78716C] italic pt-1">
                     Decided by <strong>{flag.resolved_by || 'Reviewer'}</strong> as{' '}
                     <strong className="uppercase">{flag.status}</strong>
-                    {flag.reason ? ` Â· Reason: "${flag.reason}"` : ''}
+                    {flag.reason ? ` - Reason: "${flag.reason}"` : ''}
                   </div>
                 )}
               </div>
@@ -265,3 +232,4 @@ export const FlagList: React.FC<FlagListProps> = ({
     </div>
   );
 };
+

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Activity, FileText } from 'lucide-react';
+import { Mic } from 'lucide-react';
 import { LiveTurn } from '../../types';
 
 interface LiveFeedProps {
@@ -12,47 +12,42 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ turns, partialText, formatEl
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-[#0B3D2C] flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#C9A86A]" />
-          <span>Progressive Speech Recognition Feed</span>
+        <h3 className="text-base font-bold text-[#0B3D2C]">
+          Progressive Speech Recognition Feed
         </h3>
-        <span className="text-xs text-[#78716C] font-mono">
+        <span className="text-xs text-[#78716C] font-mono tabular-nums">
           {turns.length} turns recorded
         </span>
       </div>
 
-      <div className="hakiscribe-card min-h-[200px] max-h-[350px] overflow-y-auto space-y-3 p-4 bg-white">
+      <div className="min-h-[160px] max-h-[350px] overflow-y-auto space-y-4">
         {turns.length === 0 && !partialText ? (
-          <div className="text-center py-12 text-xs text-[#78716C] space-y-2">
-            <Mic className="w-8 h-8 text-[#C9A86A] mx-auto opacity-50" />
+          <div className="text-center py-10 text-base text-[#78716C] space-y-2">
+            <Mic className="w-7 h-7 text-[#C9A86A] mx-auto" />
             <p>Transcription turns will appear progressively as courtroom speech is detected.</p>
           </div>
         ) : (
           <>
             {turns.map((turn, i) => (
-              <div
-                key={i}
-                className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-xs space-y-1 transition-all"
-              >
+              <div key={i} className="text-base space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0B3D2C] text-xs px-2 py-0.5 rounded bg-[#C9A86A]/20">
+                  <span className="font-bold text-[#0B3D2C] text-base">
                     {turn.speaker}
                   </span>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-xs text-[#78716C] font-mono tabular-nums">
                     {formatElapsed(turn.start_s)} - {formatElapsed(turn.end_s)}
                   </span>
                 </div>
-                <p className="text-[#1F2A24] font-medium leading-relaxed pt-1">{turn.text}</p>
+                <p className="text-[#1F2A24] leading-relaxed">{turn.text}</p>
               </div>
             ))}
 
             {partialText && (
-              <div className="p-3 bg-amber-50/60 border border-amber-300 rounded-lg text-xs space-y-1 animate-pulse">
-                <div className="flex items-center gap-1.5 text-amber-800 text-[10px] font-bold uppercase">
-                  <Activity className="w-3 h-3" />
-                  <span>Transcribing live speech...</span>
+              <div className="text-base space-y-1">
+                <div className="text-amber-800 text-xs font-bold uppercase tracking-wider">
+                  Transcribing live speech...
                 </div>
-                <p className="text-[#1F2A24] italic font-medium">{partialText}</p>
+                <p className="text-[#1F2A24] italic">{partialText}</p>
               </div>
             )}
           </>
@@ -61,3 +56,4 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ turns, partialText, formatEl
     </div>
   );
 };
+

@@ -1,5 +1,5 @@
-﻿import React, { useState } from 'react';
-import { Users, ShieldCheck, Trash2, AlertCircle } from 'lucide-react';
+import React, { useState } from 'react';
+import { Trash2 } from 'lucide-react';
 import { CourtParticipant, SpeakerRole } from '../../types';
 import { TAXONOMY_ROLES, ROLE_DISPLAY_LABELS } from '../../constants/brand';
 import { WITNESS_DESIGNATIONS } from '../../../shared/taxonomy';
@@ -63,30 +63,28 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
   };
 
   return (
-    <div className="hakiscribe-card space-y-3">
-      <div className="flex items-center justify-between border-b border-[#E8D9B8] pb-2">
-        <h3 className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider flex items-center gap-1.5">
-          <Users className="w-4 h-4 text-[#C9A86A]" />
-          <span>Participant Register ({participants.length})</span>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-[#0B3D2C]">
+          Participant Register ({participants.length})
         </h3>
-        <span className="text-[10px] text-[#78716C]">Reviewer-entered identities only</span>
+        <span className="text-xs text-[#78716C]">Reviewer-entered identities only</span>
       </div>
 
-      <p className="text-[11px] text-[#57534E] leading-relaxed">
+      <p className="text-base text-[#57534E] leading-relaxed">
         Register the actual people present in this proceeding. Voices are never identified by AI;
         every name below was entered and must be verified by a human reviewer.
       </p>
 
       {validationError && (
-        <div className="p-2.5 bg-amber-50 border border-[#B45309] rounded-lg text-xs font-medium text-[#B45309] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{validationError}</span>
+        <div className="text-base font-medium text-[#B45309]">
+          {validationError}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
         <div className="sm:col-span-2">
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Full Name <span className="text-[#B91C1C]">*</span>
           </label>
           <input
@@ -99,12 +97,12 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
             disabled={!hasReviewer}
             placeholder="e.g. Jane Wanjiku"
             maxLength={120}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">Courtroom Role</label>
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">Courtroom Role</label>
           <select
             value={role}
             onChange={(e) => {
@@ -112,7 +110,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           >
             {ASSIGNABLE_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -123,14 +121,14 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Witness Designation {isWitnessRole ? '(optional)' : '(witnesses only)'}
           </label>
           <select
             value={designation}
             onChange={(e) => setDesignation(e.target.value)}
             disabled={!hasReviewer || !isWitnessRole}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-50"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-50"
           >
             <option value="">None</option>
             {WITNESS_DESIGNATIONS.map((d) => (
@@ -142,7 +140,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         </div>
 
         <div className="sm:col-span-2">
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Identifying Description (optional)
           </label>
           <input
@@ -152,7 +150,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
             disabled={!hasReviewer}
             placeholder="e.g. Counsel holding brief for the accused"
             maxLength={300}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
       </div>
@@ -161,7 +159,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         type="button"
         onClick={handleRegister}
         disabled={!hasReviewer}
-        className={`px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs ${
+        className={`px-4 py-2 text-sm font-bold transition-colors ${
           hasReviewer
             ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
             : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -170,38 +168,37 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         Register Participant
       </button>
 
-      <div className="space-y-2 pt-1">
+      <div className="space-y-3 pt-1">
         {participants.length === 0 ? (
-          <p className="text-xs text-gray-500 italic py-1">
+          <p className="text-base text-gray-500 italic py-1">
             No participants registered for this proceeding yet. All voices remain unidentified.
           </p>
         ) : (
           participants.map((p) => (
             <div
               key={p.id}
-              className="p-2.5 bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base"
             >
               <div className="min-w-0">
                 <div className="font-bold text-[#0B3D2C] truncate">
                   {formatParticipantHeading(p)}
                 </div>
-                <div className="text-[10px] text-[#78716C] mt-0.5">
+                <div className="text-sm text-[#78716C] mt-0.5">
                   Registered by {p.created_by}
-                  {p.description ? ` Â· ${p.description}` : ''}
+                  {p.description ? ` - ${p.description}` : ''}
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {p.verified === 1 ? (
-                  <span className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-emerald-100 text-emerald-800">
-                    <ShieldCheck className="w-3 h-3" />
-                    Verified{p.verified_by ? ` Â· ${p.verified_by}` : ''}
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
+                    Verified{p.verified_by ? ` - ${p.verified_by}` : ''}
                   </span>
                 ) : (
                   <button
                     type="button"
                     onClick={() => onVerify(p)}
                     disabled={!hasReviewer}
-                    className="text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded bg-white border border-[#137333] text-[#137333] hover:bg-emerald-50 disabled:opacity-50"
+                    className="text-xs font-bold uppercase tracking-wider px-2.5 py-1.5 bg-emerald-100/80 text-[#137333] hover:bg-emerald-100 disabled:opacity-50"
                   >
                     Verify Identity
                   </button>
@@ -210,10 +207,11 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
                   type="button"
                   onClick={() => onDelete(p)}
                   disabled={!hasReviewer}
+                  aria-label={`Remove ${p.full_name}`}
                   title={`Remove ${p.full_name}`}
-                  className="p-1.5 bg-white hover:bg-red-50 text-[#B91C1C] border border-red-200 rounded-md disabled:opacity-50"
+                  className="p-1.5 bg-red-50 hover:bg-red-100 text-[#B91C1C] disabled:opacity-50"
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <Trash2 className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -223,3 +221,4 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
     </div>
   );
 };
+

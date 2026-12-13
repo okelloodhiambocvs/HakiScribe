@@ -1,5 +1,5 @@
 import React from 'react';
-import { Mic, Square, Play, Pause, RefreshCw, FileText } from 'lucide-react';
+import { Mic, Pause, Square, Play, RotateCcw } from 'lucide-react';
 
 interface LiveControlsProps {
   status: string;
@@ -35,14 +35,15 @@ export const LiveControls: React.FC<LiveControlsProps> = ({
           type="button"
           disabled={!consent || !reviewer.trim() || isProcessing}
           onClick={onStart}
-          className={`flex items-center gap-2 px-6 py-2.5 rounded-lg text-xs font-bold transition-all shadow-sm ${
+          aria-label={isProcessing ? 'Requesting Microphone Access' : 'Start Live Microphone Recording'}
+          title={isProcessing ? 'Requesting Microphone Access...' : 'Start Live Microphone Recording'}
+          className={`p-3 transition-colors ${
             consent && reviewer.trim() && !isProcessing
-              ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
+              ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#C9A86A]'
               : 'bg-stone-200 text-stone-400 cursor-not-allowed'
           }`}
         >
-          <Mic className="w-4 h-4 text-[#C9A86A]" />
-          <span>{isProcessing ? 'Requesting Access...' : 'Request Mic & Start Recording'}</span>
+          <Mic className="w-5 h-5" />
         </button>
       )}
 
@@ -51,18 +52,20 @@ export const LiveControls: React.FC<LiveControlsProps> = ({
           <button
             type="button"
             onClick={onPause}
-            className="flex items-center gap-2 px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] rounded-lg text-xs font-bold transition-colors"
+            aria-label="Pause Recording"
+            title="Pause Recording"
+            className="p-2.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] transition-colors"
           >
             <Pause className="w-4 h-4" />
-            <span>Pause</span>
           </button>
           <button
             type="button"
             onClick={onStop}
-            className="flex items-center gap-2 px-5 py-2 bg-[#B91C1C] hover:bg-red-800 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
+            aria-label="Stop Recording"
+            title="Stop Recording"
+            className="p-2.5 bg-[#B91C1C] hover:bg-red-800 text-white transition-colors"
           >
             <Square className="w-4 h-4" />
-            <span>Stop Recording</span>
           </button>
         </>
       )}
@@ -72,18 +75,20 @@ export const LiveControls: React.FC<LiveControlsProps> = ({
           <button
             type="button"
             onClick={onResume}
-            className="flex items-center gap-2 px-4 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] rounded-lg text-xs font-bold transition-colors shadow-xs"
+            aria-label="Resume Recording"
+            title="Resume Recording"
+            className="p-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#C9A86A] transition-colors"
           >
-            <Play className="w-4 h-4 text-[#C9A86A]" />
-            <span>Resume Recording</span>
+            <Play className="w-4 h-4" />
           </button>
           <button
             type="button"
             onClick={onStop}
-            className="flex items-center gap-2 px-5 py-2 bg-[#B91C1C] hover:bg-red-800 text-white rounded-lg text-xs font-bold transition-colors shadow-xs"
+            aria-label="Conclude Session"
+            title="Conclude Session"
+            className="p-2.5 bg-[#B91C1C] hover:bg-red-800 text-white transition-colors"
           >
             <Square className="w-4 h-4" />
-            <span>Conclude Session</span>
           </button>
         </>
       )}
@@ -93,17 +98,18 @@ export const LiveControls: React.FC<LiveControlsProps> = ({
           <button
             type="button"
             onClick={onTransfer}
-            className="flex items-center gap-2 px-6 py-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] rounded-lg text-xs font-bold transition-colors shadow-sm"
+            className="px-5 py-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-sm font-bold transition-colors"
           >
-            <FileText className="w-4 h-4 text-[#C9A86A]" />
-            <span>Transfer {turnCount} Turns to Review Desk</span>
+            Transfer {turnCount} Turns to Review Desk
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#1F2A24] border border-[#E8D9B8] rounded-lg text-xs font-semibold"
+            aria-label="Start New Session"
+            title="Start New Session"
+            className="p-2.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#1F2A24] transition-colors"
           >
-            Start New Session
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       )}
@@ -112,12 +118,14 @@ export const LiveControls: React.FC<LiveControlsProps> = ({
         <button
           type="button"
           onClick={onReset}
-          className="flex items-center gap-1.5 px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] rounded-lg text-xs font-bold"
+          aria-label="Retry Microphone Setup"
+          title="Retry Microphone Setup"
+          className="p-2.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] transition-colors"
         >
-          <RefreshCw className="w-3.5 h-3.5" />
-          <span>Retry Microphone Setup</span>
+          <RotateCcw className="w-4 h-4" />
         </button>
       )}
     </div>
   );
 };
+

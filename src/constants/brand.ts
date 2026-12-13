@@ -1,4 +1,4 @@
-﻿import { SpeakerRole } from '../types';
+import { SpeakerRole } from '../types';
 import { TAXONOMY_ROLES as SHARED_ROLES, ROLE_DISPLAY_LABELS } from '../../shared/taxonomy';
 
 export const BRAND = {
@@ -41,9 +41,9 @@ export const PRIVACY_NOTICE =
   'adds words, or makes judicial decisions.';
 
 export const FOOTER_TAGLINE = 'Clarity in Every Proceeding';
-export const FOOTER_DISCLAIMER = 'AI proposes, human reviews. Drafts only â€” not certified court records.';
+export const FOOTER_DISCLAIMER = 'AI proposes, human reviews. Drafts only - not certified court records.';
 export const WATERMARK_TEXT = 'DRAFT - NOT CERTIFIED';
-export const HEADER_BANNER = 'DRAFT â€” NOT A CERTIFIED RECORD';
+export const HEADER_BANNER = 'DRAFT - NOT A CERTIFIED RECORD';
 
 export function getSpeakerBadgeStyle(speaker: string): { bg: string; text: string } {
   const bg = SPEAKER_COLORS[speaker] || '#4B5563';

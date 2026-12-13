@@ -1,17 +1,5 @@
-﻿import React, { useState, useEffect } from 'react';
-import {
-  LayoutDashboard,
-  Upload,
-  Mic,
-  FileAudio,
-  CheckSquare,
-  Clock,
-  Sparkles,
-  ArrowRight,
-  RefreshCw,
-  Activity,
-  User,
-} from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Mic, RefreshCw, FolderOpen, Upload } from 'lucide-react';
 import { Recording, Step } from '../types';
 import { ApiClient } from '../services/apiClient';
 import { AppStorage } from '../services/storage';
@@ -33,24 +21,26 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const [isLoading, setIsLoading] = useState(true);
   const [isDemoLoading, setIsDemoLoading] = useState(false);
 
-  const fetchDashboardData = async () => {
+  const fetchSessions = useCallback(async () => {
     setIsLoading(true);
     try {
-      const sessionList = await ApiClient.listSessions();
-      setSessions(sessionList as any);
+      const list = await ApiClient.listSessions();
+      const sorted = [...(list as Recording[])].sort(
+        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+      setSessions(sorted);
     } catch (err: any) {
-      console.warn('[Dashboard] Could not fetch data:', err);
-      // Fallback to local storage if API is unreachable
-      const rec = AppStorage.getRecording();
-      setSessions(rec ? [rec] : []);
+      onNotify(err?.message || 'Failed to load dashboard sessions', 'error');
+      const cached = AppStorage.getRecording();
+      setSessions(cached ? [cached] : []);
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [onNotify]);
 
   useEffect(() => {
-    fetchDashboardData();
-  }, []);
+    fetchSessions();
+  }, [fetchSessions]);
 
   const handleLoadDemo = async () => {
     if (!reviewer.trim()) {
@@ -63,7 +53,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       AppStorage.setRecording(session);
       onSelectSession(session);
       onNotify('Benchmark demo recording (CR 123/2026) loaded successfully.', 'success');
-      await fetchDashboardData();
+      onNavigate('transcribe');
     } catch (err: any) {
       onNotify(err.message || 'Failed to load demo session', 'error');
     } finally {
@@ -71,19 +61,23 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     }
   };
 
-  // Derive genuine metrics from actual backend sessions
+  const handleOpenSession = async (session: Recording, targetStep: Step) => {
+    await onSelectSession(session);
+    onNavigate(targetStep);
+  };
+
   const totalSessions = sessions.length;
-  const completedTranscriptions = sessions.filter(
-    (s) => s.status === 'EXPORTED' || s.status === 'ARCHIVED'
+  const awaitingReviewCount = sessions.filter((s) =>
+    ['UPLOADED', 'TRANSCRIBED', 'REVIEWING'].includes(s.status || 'UPLOADED')
   ).length;
-  const awaitingReview = sessions.filter(
-    (s) =>
-      s.status === 'TRANSCRIBED' ||
-      s.status === 'REVIEWING' ||
-      s.status === 'UPLOADED' ||
-      !s.status
+  const completedCount = sessions.filter((s) =>
+    ['EXPORTED', 'ARCHIVED'].includes(s.status || '')
   ).length;
-  const processingCount = sessions.filter((s) => s.status === 'TRANSCRIBING').length;
+  const inProcessingCount = sessions.filter(
+    (s) => s.status === 'TRANSCRIBING'
+  ).length;
+
+  const recentSessions = sessions.slice(0, 5);
 
   const formatDuration = (sec: number) => {
     const m = Math.floor(sec / 60);
@@ -91,148 +85,154 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     return `${m}m ${s}s`;
   };
 
+  const formatDate = (dateStr: string) => {
+    try {
+      return new Date(dateStr).toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return dateStr;
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Header bar with Refresh and Quick Actions */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E8D9B8]">
+    <div className="space-y-8">
+      {/* Header Row */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0B3D2C] flex items-center gap-2">
-            <LayoutDashboard className="w-6 h-6 text-[#C9A86A]" />
-            <span>Judicial Workflow Dashboard</span>
+          <h2 className="text-2xl font-bold text-[#0B3D2C]">
+            Judicial Workflow Dashboard
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
+          <p className="text-base text-[#57534E] mt-1 leading-relaxed">
             Operational overview of hearing sessions, human reviews, and export drafts.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={fetchDashboardData}
+            onClick={fetchSessions}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E8D9B8] hover:bg-[#FAF7F0] text-[#0B3D2C] rounded-lg text-xs font-semibold transition-colors shadow-2xs"
-            aria-label="Refresh dashboard data"
+            aria-label="Refresh dashboard"
+            title="Refresh dashboard"
+            className="p-2.5 bg-white hover:bg-[#FAF7F0] text-[#0B3D2C] border border-[#E8D9B8] transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 text-[#C9A86A] ${isLoading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
+            <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('upload')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] rounded-lg text-xs font-bold transition-colors shadow-2xs"
+            aria-label="Ingest Audio"
+            title="Ingest Audio"
+            className="p-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors"
           >
-            <Upload className="w-3.5 h-3.5 text-[#C9A86A]" />
-            <span>Ingest Audio</span>
+            <Upload className="w-4 h-4" />
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('live')}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] rounded-lg text-xs font-bold transition-colors shadow-2xs"
+            aria-label="Open Live Microphone"
+            title="Open Live Microphone"
+            className="p-2.5 bg-white hover:bg-[#FAF7F0] text-[#0B3D2C] border border-[#E8D9B8] transition-colors"
           >
-            <Mic className="w-3.5 h-3.5 text-[#0B3D2C]" />
-            <span>Live Mic</span>
+            <Mic className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* Real Statistics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-        <div className="p-4 bg-white border border-[#E8D9B8] border-t-3 border-t-[#0B3D2C] rounded-xl shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-              Total Sessions
-            </span>
-            <FileAudio className="w-4 h-4 text-[#0B3D2C]" />
+      {/* Four Status Metric Blocks */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white border border-[#E8D9B8] border-t-4 border-t-[#0B3D2C] p-5 space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+            Total Sessions
           </div>
-          <div className="text-2xl font-black text-[#0B3D2C] mt-2">
+          <div className="text-3xl font-extrabold text-[#0B3D2C]">
             {totalSessions}
           </div>
-          <div className="text-[10px] text-[#57534E] mt-1">Recorded or ingested hearings</div>
+          <p className="text-xs text-[#57534E] whitespace-nowrap truncate">
+            Recorded or ingested hearings
+          </p>
         </div>
 
-        <div className="p-4 bg-white border border-[#E8D9B8] border-t-3 border-t-[#C9A86A] rounded-xl shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-              Awaiting Review
-            </span>
-            <Clock className="w-4 h-4 text-[#C9A86A]" />
+        <div className="bg-white border border-[#E8D9B8] border-t-4 border-t-[#C9A86A] p-5 space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+            Awaiting Review
           </div>
-          <div className="text-2xl font-black text-[#C9A86A] mt-2">
-            {awaitingReview}
+          <div className="text-3xl font-extrabold text-[#C9A86A]">
+            {awaitingReviewCount}
           </div>
-          <div className="text-[10px] text-[#57534E] mt-1">Pending human verification</div>
+          <p className="text-xs text-[#57534E] whitespace-nowrap truncate">
+            Pending human verification
+          </p>
         </div>
 
-        <div className="p-4 bg-white border border-[#E8D9B8] border-t-3 border-t-[#137333] rounded-xl shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-              Completed
-            </span>
-            <CheckSquare className="w-4 h-4 text-[#137333]" />
+        <div className="bg-white border border-[#E8D9B8] border-t-4 border-t-[#137333] p-5 space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+            Completed
           </div>
-          <div className="text-2xl font-black text-[#137333] mt-2">
-            {completedTranscriptions}
+          <div className="text-3xl font-extrabold text-[#137333]">
+            {completedCount}
           </div>
-          <div className="text-[10px] text-[#57534E] mt-1">Exported with audit log</div>
+          <p className="text-xs text-[#57534E] whitespace-nowrap truncate">
+            Exported with audit log
+          </p>
         </div>
 
-        <div className="p-4 bg-white border border-[#E8D9B8] border-t-3 border-t-[#B45309] rounded-xl shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-              In Processing
-            </span>
-            <Activity className="w-4 h-4 text-[#B45309]" />
+        <div className="bg-white border border-[#E8D9B8] border-t-4 border-t-[#B45309] p-5 space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#57534E]">
+            In Processing
           </div>
-          <div className="text-2xl font-black text-[#B45309] mt-2">
-            {processingCount}
+          <div className="text-3xl font-extrabold text-[#B45309]">
+            {inProcessingCount}
           </div>
-          <div className="text-[10px] text-[#57534E] mt-1">Active ASR or diarization jobs</div>
+          <p className="text-xs text-[#57534E] whitespace-nowrap truncate">
+            Active ASR or diarization jobs
+          </p>
         </div>
       </div>
 
-      {/* Recent Sessions */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-bold text-[#0B3D2C] flex items-center gap-1.5">
-            <FileAudio className="w-4 h-4 text-[#C9A86A]" />
-            <span>Recently Ingested Sessions</span>
+      {/* Recently Ingested Sessions */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-lg font-bold text-[#0B3D2C]">
+            Recently Ingested Sessions
           </h3>
           {sessions.length > 0 && (
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="text-xs font-bold text-[#0B3D2C] hover:text-[#C9A86A] flex items-center gap-1 transition-colors"
+              aria-label="Browse Session Archive"
+              title="Browse Session Archive"
+              className="p-2 bg-white hover:bg-[#FAF7F0] text-[#0B3D2C] border border-[#E8D9B8] transition-colors"
             >
-              <span>View all in Archive</span>
-              <ArrowRight className="w-3 h-3" />
+              <FolderOpen className="w-4 h-4" />
             </button>
           )}
         </div>
 
         {isLoading ? (
-          <div className="hakiscribe-card text-center py-8 text-xs text-[#57534E]">
-            <RefreshCw className="w-5 h-5 text-[#C9A86A] animate-spin mx-auto mb-2" />
-            Loading courtroom recordings...
+          <div className="bg-white border border-[#E8D9B8] p-8 text-center text-base text-[#57534E]">
+            Loading recording sessions...
           </div>
-        ) : sessions.length === 0 ? (
-          /* Appropriate Empty State */
-          <div className="hakiscribe-card text-center py-10 px-6 space-y-4">
-            <div className="w-12 h-12 rounded-full bg-[#FAF7F0] border border-[#C9A86A] flex items-center justify-center mx-auto text-[#0B3D2C]">
-              <FileAudio className="w-6 h-6 text-[#C9A86A]" />
-            </div>
-            <div className="space-y-1">
-              <h4 className="text-base font-bold text-[#0B3D2C]">No recording sessions yet</h4>
-              <p className="text-xs text-[#57534E] max-w-sm mx-auto">
-                Begin by uploading an audio recording from court proceedings or loading the synthetic benchmark demo.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+        ) : recentSessions.length === 0 ? (
+          <div className="bg-white border border-[#E8D9B8] p-10 text-center space-y-4">
+            <h4 className="text-lg font-bold text-[#0B3D2C]">
+              No recording sessions yet
+            </h4>
+            <p className="text-base text-[#57534E] max-w-md mx-auto leading-relaxed">
+              Begin by uploading an audio recording from court proceedings or loading the synthetic benchmark demo.
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <button
                 type="button"
                 onClick={() => onNavigate('upload')}
-                className="px-4 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] rounded-lg text-xs font-bold transition-colors"
+                className="px-5 py-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-sm font-bold transition-colors whitespace-nowrap"
               >
                 Upload Case Audio
               </button>
@@ -240,84 +240,77 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 type="button"
                 disabled={isDemoLoading}
                 onClick={handleLoadDemo}
-                className="flex items-center gap-1.5 px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] rounded-lg text-xs font-bold transition-colors"
+                className="px-5 py-2.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] border border-[#C9A86A] text-[#0B3D2C] text-sm font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#C9A86A]" />
-                <span>{isDemoLoading ? 'Loading Demo...' : 'Load Demo (CR 123/2026)'}</span>
+                {isDemoLoading ? 'Loading Demo...' : 'Load Demo'}
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-2">
-            {sessions.slice(0, 5).map((session) => {
-              const statusLabel = session.status || 'UPLOADED';
-              const statusBadgeClass =
-                statusLabel === 'EXPORTED'
-                  ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                  : statusLabel === 'TRANSCRIBED' || statusLabel === 'REVIEWING'
-                  ? 'bg-amber-50 text-amber-800 border-amber-300'
-                  : 'bg-stone-50 text-stone-700 border-stone-300';
-
+          <div className="space-y-3">
+            {recentSessions.map((session) => {
+              const status = session.status || 'UPLOADED';
               return (
                 <div
                   key={session.id}
-                  className="p-3.5 bg-white border border-[#E8D9B8] rounded-xl hover:border-[#C9A86A] transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs"
+                  className="bg-white border border-[#E8D9B8] p-4 flex flex-col md:flex-row md:items-center justify-between gap-4"
                 >
                   <div className="space-y-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="font-bold text-sm text-[#0B3D2C] truncate">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-base font-bold text-[#0B3D2C] truncate">
                         {session.filename}
                       </span>
-                      <span
-                        className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${statusBadgeClass}`}
-                      >
-                        {statusLabel}
+                      <span className="text-xs font-bold uppercase text-[#57534E] border border-[#E8D9B8] px-2 py-0.5 bg-[#FAF7F0]">
+                        {status}
                       </span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#78716C]">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#C9A86A]" />
-                        {formatDuration(session.duration_sec)}
-                      </span>
-                      <span>â€¢</span>
-                      <span className="flex items-center gap-1">
-                        <User className="w-3 h-3 text-[#78716C]" />
-                        {session.uploaded_by}
-                      </span>
-                      <span>â€¢</span>
-                      <span className="flex items-center gap-1 font-mono text-[10px]">
-                        SHA256: {session.sha256.slice(0, 8)}â€¦
-                      </span>
-                    </div>
+                    <p className="text-base text-[#57534E]">
+                      Reviewer: {session.uploaded_by} - Duration: {formatDuration(session.duration_sec)} - {formatDate(session.created_at)}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => {
-                        AppStorage.setRecording(session);
-                        onSelectSession(session);
-                        onNavigate('review');
-                      }}
-                      className="px-3 py-1.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-semibold text-xs rounded-lg transition-colors"
+                      onClick={() =>
+                        handleOpenSession(
+                          session,
+                          status === 'UPLOADED' ? 'transcribe' : 'review'
+                        )
+                      }
+                      className="px-4 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-sm font-bold transition-colors whitespace-nowrap"
                     >
-                      Review
+                      {status === 'UPLOADED' ? 'Transcribe' : 'Open Review'}
                     </button>
                     <button
                       type="button"
-                      onClick={() => {
-                        AppStorage.setRecording(session);
-                        onSelectSession(session);
-                        onNavigate('export');
-                      }}
-                      className="px-3 py-1.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] font-semibold text-xs rounded-lg transition-colors"
+                      onClick={() => handleOpenSession(session, 'export')}
+                      className="px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] border border-[#C9A86A] text-[#0B3D2C] text-sm font-bold transition-colors whitespace-nowrap"
                     >
-                      Export
+                      Export Draft
                     </button>
                   </div>
                 </div>
               );
             })}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => onNavigate('upload')}
+                className="px-4 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-sm font-bold transition-colors whitespace-nowrap"
+              >
+                Upload Case Audio
+              </button>
+              <button
+                type="button"
+                disabled={isDemoLoading}
+                onClick={handleLoadDemo}
+                className="px-4 py-2 bg-[#FAF7F0] hover:bg-[#E8D9B8] border border-[#C9A86A] text-[#0B3D2C] text-sm font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
+              >
+                {isDemoLoading ? 'Loading Demo...' : 'Load Demo'}
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -1,22 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import {
-  History,
-  Search,
-  Filter,
-  FileAudio,
-  Clock,
-  User,
-  ArrowRight,
-  Download,
-  Trash2,
-  RefreshCw,
-  ShieldCheck,
-  AlertCircle,
-  FileText,
-  Activity,
-  CheckCircle2,
-  X,
-} from 'lucide-react';
+import { RefreshCw, Trash2 } from 'lucide-react';
 import { Recording, Step, AuditEvent } from '../types';
 import { ApiClient } from '../services/apiClient';
 import { AppStorage } from '../services/storage';
@@ -41,12 +24,10 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   const [sourceFilter, setSourceFilter] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'duration'>('newest');
 
-  // Deletion modal state
   const [sessionToDelete, setSessionToDelete] = useState<Recording | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
 
-  // Audit modal state
   const [selectedAuditSession, setSelectedAuditSession] = useState<Recording | null>(null);
   const [auditEvents, setAuditEvents] = useState<AuditEvent[]>([]);
   const [isLoadingAudit, setIsLoadingAudit] = useState(false);
@@ -155,15 +136,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E8D9B8]">
+    <div className="space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-[#0B3D2C] flex items-center gap-2">
-            <History className="w-6 h-6 text-[#C9A86A]" />
-            <span>Session Archive & History</span>
+          <h2 className="text-2xl font-bold text-[#0B3D2C]">
+            Session Archive &amp; History
           </h2>
-          <p className="text-xs text-[#57534E] mt-0.5">
+          <p className="text-base text-[#57534E] mt-1 leading-relaxed">
             Browse, search, audit, and resume historical judicial transcription sessions.
           </p>
         </div>
@@ -172,71 +151,62 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           type="button"
           onClick={fetchSessions}
           disabled={isLoading}
-          className="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#E8D9B8] hover:bg-[#FAF7F0] text-[#0B3D2C] rounded-lg text-xs font-semibold transition-colors shadow-2xs self-start sm:self-auto"
+          aria-label="Refresh session archive"
+          title="Refresh session archive"
+          className="p-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#C9A86A] transition-colors self-start sm:self-auto"
         >
-          <RefreshCw className={`w-3.5 h-3.5 text-[#C9A86A] ${isLoading ? 'animate-spin' : ''}`} />
-          <span>Refresh List</span>
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
-      {/* Filter and Search Toolbar */}
-      <div className="p-4 bg-white border border-[#E8D9B8] rounded-xl shadow-xs space-y-3">
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-          {/* Search Box */}
-          <div className="sm:col-span-2 relative">
-            <Search className="w-4 h-4 text-[#78716C] absolute left-3 top-2.5" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by case filename, reviewer, or SHA-256..."
-              className="w-full pl-9 pr-3 py-2 text-xs bg-[#FAF7F0] border border-[#C9A86A] rounded-lg text-[#1F2A24] placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
-            />
-          </div>
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+        <div className="sm:col-span-2">
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by case filename, reviewer, or SHA-256..."
+            className="w-full px-3 py-2 text-sm bg-white border border-[#C9A86A] text-[#1F2A24] placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+          />
+        </div>
 
-          {/* Status Filter */}
-          <div>
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
-              aria-label="Filter by session status"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="UPLOADED">Uploaded (Raw Audio)</option>
-              <option value="TRANSCRIBED">Transcribed (Needs Review)</option>
-              <option value="REVIEWING">In Human Review</option>
-              <option value="EXPORTED">Exported Draft</option>
-            </select>
-          </div>
+        <div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full px-3 py-2 text-sm bg-white border border-[#E8D9B8] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            aria-label="Filter by session status"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="UPLOADED">Uploaded (Raw Audio)</option>
+            <option value="TRANSCRIBED">Transcribed (Needs Review)</option>
+            <option value="REVIEWING">In Human Review</option>
+            <option value="EXPORTED">Exported Draft</option>
+          </select>
+        </div>
 
-          {/* Sort By */}
-          <div>
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full px-3 py-2 text-xs bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
-              aria-label="Sort sessions"
-            >
-              <option value="newest">Sort: Newest First</option>
-              <option value="oldest">Sort: Oldest First</option>
-              <option value="duration">Sort: Longest Duration</option>
-            </select>
-          </div>
+        <div>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            className="w-full px-3 py-2 text-sm bg-white border border-[#E8D9B8] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            aria-label="Sort sessions"
+          >
+            <option value="newest">Sort: Newest First</option>
+            <option value="oldest">Sort: Oldest First</option>
+            <option value="duration">Sort: Longest Duration</option>
+          </select>
         </div>
       </div>
 
-      {/* Sessions List */}
       {isLoading ? (
-        <div className="hakiscribe-card text-center py-12 text-xs text-[#57534E]">
-          <RefreshCw className="w-6 h-6 text-[#C9A86A] animate-spin mx-auto mb-2" />
+        <div className="text-center py-12 text-base text-[#57534E]">
           Loading courtroom sessions from database...
         </div>
       ) : filteredSessions.length === 0 ? (
-        <div className="hakiscribe-card text-center py-12 px-6 space-y-3">
-          <FileAudio className="w-10 h-10 text-[#C9A86A] mx-auto" />
-          <h3 className="text-base font-bold text-[#0B3D2C]">No matching sessions found</h3>
-          <p className="text-xs text-[#57534E] max-w-sm mx-auto">
+        <div className="text-center py-12 space-y-3">
+          <h3 className="text-lg font-bold text-[#0B3D2C]">No matching sessions found</h3>
+          <p className="text-base text-[#57534E] max-w-md mx-auto">
             {searchQuery || statusFilter !== 'ALL'
               ? 'Try adjusting your search criteria or resetting the filters.'
               : 'No judicial sessions have been recorded or uploaded yet.'}
@@ -249,14 +219,14 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 setStatusFilter('ALL');
                 setSourceFilter('ALL');
               }}
-              className="px-3.5 py-1.5 bg-[#FAF7F0] border border-[#C9A86A] text-[#0B3D2C] text-xs font-bold rounded-lg hover:bg-[#E8D9B8]"
+              className="px-4 py-2 bg-[#C9A86A] text-[#0B3D2C] text-sm font-bold hover:bg-[#b89657]"
             >
               Reset Filters
             </button>
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-6">
           {filteredSessions.map((session) => {
             const statusLabel = session.status || 'UPLOADED';
             const isCompleted = statusLabel === 'EXPORTED';
@@ -266,50 +236,46 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
             return (
               <div
                 key={session.id}
-                className="p-4 bg-white border border-[#E8D9B8] rounded-xl hover:border-[#C9A86A] transition-all flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs"
+                className="flex flex-col md:flex-row md:items-center justify-between gap-4"
               >
-                {/* Session Info */}
-                <div className="space-y-1.5 min-w-0">
+                <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-sm text-[#0B3D2C] truncate">
+                    <span className="font-bold text-base text-[#0B3D2C] truncate">
                       {session.filename}
                     </span>
                     <span
-                      className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                      className={`text-xs font-bold uppercase tracking-wider ${
                         isCompleted
-                          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+                          ? 'text-emerald-800'
                           : isPendingReview
-                          ? 'bg-amber-50 text-amber-800 border-amber-300'
-                          : 'bg-stone-50 text-stone-700 border-stone-300'
+                          ? 'text-amber-800'
+                          : 'text-stone-700'
                       }`}
                     >
-                      {statusLabel}
+                      [{statusLabel}]
                     </span>
-                    <span className="text-[9px] font-semibold text-[#78716C] bg-[#FAF7F0] border border-[#E8D9B8] px-2 py-0.5 rounded-full uppercase">
-                      {session.capture_source === 'live' ? 'Live Stream' : 'Audio Upload'}
+                    <span className="text-xs font-semibold text-[#78716C] uppercase">
+                      / {session.capture_source === 'live' ? 'Live Stream' : 'Audio Upload'}
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#78716C]">
-                    <span className="flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-[#C9A86A]" />
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-[#78716C]">
+                    <span>
                       Duration: <strong>{formatDuration(session.duration_sec)}</strong>
                     </span>
-                    <span>•</span>
-                    <span className="flex items-center gap-1">
-                      <User className="w-3.5 h-3.5 text-[#78716C]" />
+                    <span>/</span>
+                    <span>
                       Officer: <strong>{session.uploaded_by}</strong>
                     </span>
-                    <span>•</span>
+                    <span>/</span>
                     <span>Recorded: {formatDate(session.created_at)}</span>
                   </div>
 
-                  <div className="text-[10px] text-[#78716C] font-mono truncate">
+                  <div className="text-xs text-[#78716C] font-mono truncate">
                     SHA-256: {session.sha256}
                   </div>
                 </div>
 
-                {/* Actions */}
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
@@ -318,7 +284,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       onSelectSession(session);
                       onNavigate('review');
                     }}
-                    className="px-3 py-1.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-bold text-xs rounded-lg transition-colors shadow-2xs"
+                    className="px-3.5 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-bold text-sm transition-colors"
                   >
                     Open Review
                   </button>
@@ -330,7 +296,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       onSelectSession(session);
                       onNavigate('export');
                     }}
-                    className="px-3 py-1.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] text-[#0B3D2C] border border-[#C9A86A] font-bold text-xs rounded-lg transition-colors shadow-2xs"
+                    className="px-3.5 py-2 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] font-bold text-sm transition-colors"
                   >
                     Export Draft
                   </button>
@@ -338,19 +304,19 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleOpenAudit(session)}
-                    className="px-2.5 py-1.5 bg-white hover:bg-[#FAF7F0] text-[#78716C] border border-[#E8D9B8] font-medium text-xs rounded-lg transition-colors"
-                    title="Inspect Audit Trail"
+                    className="px-3.5 py-2 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-sm transition-colors"
                   >
-                    <Activity className="w-3.5 h-3.5" />
+                    Audit
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSessionToDelete(session)}
-                    className="px-2.5 py-1.5 bg-white hover:bg-red-50 text-[#B91C1C] border border-red-200 font-medium text-xs rounded-lg transition-colors"
-                    title="Delete Session"
+                    aria-label={`Delete ${session.filename}`}
+                    title={`Delete ${session.filename}`}
+                    className="p-2 bg-red-50 hover:bg-red-100 text-[#B91C1C] transition-colors"
                   >
-                    <Trash2 className="w-3.5 h-3.5" />
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -362,46 +328,45 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Audit Log Modal */}
       {selectedAuditSession && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl border border-[#C9A86A]">
+          <div className="bg-white max-w-2xl w-full max-h-[80vh] flex flex-col shadow-2xl border border-[#C9A86A]">
             <div className="p-4 border-b border-[#E8D9B8] flex items-center justify-between">
               <div>
-                <h3 className="font-bold text-sm text-[#0B3D2C] flex items-center gap-2">
-                  <Activity className="w-4 h-4 text-[#137333]" />
-                  <span>Audit Trail: {selectedAuditSession.filename}</span>
+                <h3 className="font-bold text-lg text-[#0B3D2C]">
+                  Audit Trail: {selectedAuditSession.filename}
                 </h3>
-                <p className="text-[11px] text-[#78716C]">
+                <p className="text-base text-[#57534E]">
                   Immutable ledger of session lifecycle, reviews, and corrections
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedAuditSession(null)}
-                className="text-[#78716C] hover:text-[#1F2A24] p-1 rounded-md"
+                className="text-sm font-bold text-[#78716C] hover:text-[#1F2A24] px-2.5 py-1 border border-[#E8D9B8]"
               >
-                <X className="w-5 h-5" />
+                Close
               </button>
             </div>
 
             <div className="p-4 overflow-y-auto flex-1 space-y-3">
               {isLoadingAudit ? (
-                <div className="text-center py-8 text-xs text-[#78716C]">
+                <div className="text-center py-8 text-base text-[#57534E]">
                   Loading session audit events...
                 </div>
               ) : auditEvents.length === 0 ? (
-                <div className="text-center py-8 text-xs text-[#78716C]">
+                <div className="text-center py-8 text-base text-[#57534E]">
                   No audit events found for this session.
                 </div>
               ) : (
                 auditEvents.map((event) => (
-                  <div key={event.id} className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-xs space-y-1">
+                  <div key={event.id} className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-base space-y-1">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-[#0B3D2C] uppercase text-[10px]">
+                      <span className="font-bold text-[#0B3D2C] uppercase text-xs">
                         {event.action}
                       </span>
-                      <span className="text-[10px] text-[#78716C]">{formatDate(event.timestamp)}</span>
+                      <span className="text-xs text-[#78716C]">{formatDate(event.timestamp)}</span>
                     </div>
                     <div className="text-[#1F2A24] font-medium">{event.details}</div>
-                    <div className="text-[10px] text-[#78716C] font-mono">Actor: {event.actor}</div>
+                    <div className="text-xs text-[#78716C] font-mono">Actor: {event.actor}</div>
                   </div>
                 ))
               )}
@@ -411,7 +376,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedAuditSession(null)}
-                className="px-4 py-1.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-xs rounded-lg hover:bg-[#082E21]"
+                className="px-4 py-2 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
               >
                 Close Audit Trail
               </button>
@@ -423,19 +388,16 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       {/* Delete Confirmation Modal */}
       {sessionToDelete && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border-2 border-[#B91C1C] space-y-4">
-            <div className="flex items-center gap-3 text-[#B91C1C]">
-              <AlertCircle className="w-6 h-6 shrink-0" />
-              <h3 className="text-base font-bold text-[#0B3D2C]">
-                Confirm Permanent Deletion
-              </h3>
-            </div>
-            <p className="text-xs text-[#57534E] leading-relaxed">
+          <div className="bg-white max-w-md w-full p-6 shadow-2xl border-2 border-[#B91C1C] space-y-4">
+            <h3 className="text-lg font-bold text-[#0B3D2C]">
+              Confirm Permanent Deletion
+            </h3>
+            <p className="text-base text-[#57534E] leading-relaxed">
               This action will permanently purge the recording{' '}
               <strong>{sessionToDelete.filename}</strong>, its audio file, and all associated transcript segments. A content-free deletion log entry will be recorded in compliance with Kenyan judicial archiving rules.
             </p>
             <div>
-              <label className="block text-xs font-bold text-[#0B3D2C] mb-1">
+              <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
                 Type DELETE to confirm:
               </label>
               <input
@@ -443,7 +405,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 value={deleteConfirmation}
                 onChange={(e) => setDeleteConfirmation(e.target.value)}
                 placeholder="DELETE"
-                className="w-full px-3 py-2 text-xs bg-[#FAF7F0] border border-[#C9A86A] rounded-lg text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#B91C1C]"
+                className="w-full px-3 py-2 text-base bg-[#FAF7F0] border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#B91C1C]"
               />
             </div>
             <div className="flex items-center justify-end gap-2 pt-2">
@@ -453,7 +415,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   setSessionToDelete(null);
                   setDeleteConfirmation('');
                 }}
-                className="px-4 py-2 bg-[#FAF7F0] border border-[#E8D9B8] text-[#1F2A24] font-semibold text-xs rounded-lg hover:bg-[#E8D9B8]"
+                className="px-4 py-2 bg-[#FAF7F0] border border-[#E8D9B8] text-[#1F2A24] font-semibold text-sm hover:bg-[#E8D9B8]"
               >
                 Cancel
               </button>
@@ -461,7 +423,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 type="button"
                 disabled={isDeleting || deleteConfirmation.trim().toUpperCase() !== 'DELETE'}
                 onClick={handleConfirmDelete}
-                className="px-4 py-2 bg-[#B91C1C] text-white font-bold text-xs rounded-lg hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 bg-[#B91C1C] text-white font-bold text-sm hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isDeleting ? 'Deleting...' : 'Permanently Delete'}
               </button>

@@ -1,4 +1,4 @@
-﻿import {
+import {
   Correction,
   CourtParticipant,
   ExportHistory,
@@ -34,7 +34,7 @@ export class AppStorage {
 
   static getMockMode(): boolean {
     const val = localStorage.getItem(STORAGE_KEYS.MOCK_MODE);
-    return val === null ? true : val === 'true';
+    return val === null ? false : val === 'true';
   }
 
   static setMockMode(val: boolean): void {
@@ -148,17 +148,7 @@ export class AppStorage {
   static getLedger(): ApiCallLedgerEntry[] {
     const raw = localStorage.getItem(STORAGE_KEYS.LEDGER);
     if (!raw) {
-      return [
-        {
-          id: 1,
-          timestamp: new Date().toISOString(),
-          service: 'muse-voice-transcribe-1.0',
-          model: 'DIARIZATION',
-          status: 'MOCK',
-          duration_ms: 1240,
-          note: 'Synthetic demo pass loaded',
-        },
-      ];
+      return [];
     }
     try {
       return JSON.parse(raw);

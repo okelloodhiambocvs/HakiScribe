@@ -53,7 +53,9 @@ describe('End-to-End Workflow Verification: Workflows A through E', () => {
       // 4. Close session and check audit logging
       bridge.close();
 
-      const apiLogs = db.prepare('SELECT * FROM api_calls WHERE service = ?').all('muse-realtime-transcribe');
+      const apiLogs = db
+        .prepare("SELECT * FROM api_calls WHERE endpoint = '/asr/realtime' OR service = 'muse-realtime-transcribe'")
+        .all();
       assert.ok(apiLogs.length >= 1, 'Realtime API call logged to audit ledger');
     });
   });

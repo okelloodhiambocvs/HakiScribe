@@ -62,6 +62,18 @@ export class RealtimeTranscribeBridge {
               partialMode: 'CUMULATIVE',
               emitAudioProgress: false,
               languageBias: ['English'],
+              keywords: [
+                'Mheshimiwa',
+                'mshtakiwa',
+                'dhamana',
+                'Penal Code',
+                'bail',
+                'mention',
+                'complainant',
+                'prosecution',
+                'magistrate',
+                'adjourned',
+              ],
             })
           );
         });

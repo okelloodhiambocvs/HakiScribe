@@ -1,5 +1,4 @@
-﻿import React, { useState } from 'react';
-import { UserCheck, AlertCircle } from 'lucide-react';
+import React, { useState } from 'react';
 import { CourtParticipant, Segment, SpeakerRoleMapping } from '../../types';
 import { formatParticipantHeading, resolveSegmentSpeaker } from '../../../shared/participants';
 
@@ -59,39 +58,37 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
   };
 
   return (
-    <div className="hakiscribe-card space-y-3">
-      <div className="flex items-center justify-between border-b border-[#E8D9B8] pb-2">
-        <h3 className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider flex items-center gap-1.5">
-          <UserCheck className="w-4 h-4 text-[#C9A86A]" />
-          <span>Speaker Identity Assignment</span>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-lg font-bold text-[#0B3D2C]">
+          Speaker Identity Assignment
         </h3>
-        <span className="text-[10px] text-[#78716C] font-mono">
+        <span className="text-xs text-[#78716C] font-mono">
           Applies to all turns labeled "{segment.speaker_label}"
         </span>
       </div>
 
-      <p className="text-[11px] text-[#57534E] leading-relaxed">
+      <p className="text-base text-[#57534E] leading-relaxed">
         Diarization only detects distinct voices. Select the registered participant speaking here and
-        confirm the match â€” the verified name then appears on every turn of this voice.
+        confirm the match - the verified name then appears on every turn of this voice.
       </p>
 
       {validationError && (
-        <div className="p-2.5 bg-amber-50 border border-[#B45309] rounded-lg text-xs font-medium text-[#B45309] flex items-center gap-2">
-          <AlertCircle className="w-4 h-4 shrink-0" />
-          <span>{validationError}</span>
+        <div className="text-base font-medium text-[#B45309]">
+          {validationError}
         </div>
       )}
 
-      <div className="p-2.5 bg-[#FAF7F0] border border-[#E8D9B8] rounded-lg text-xs">
-        <span className="text-[10px] text-[#78716C] block uppercase font-bold mb-0.5">
+      <div className="text-base">
+        <span className="text-xs text-[#78716C] block uppercase font-bold mb-0.5">
           Current Transcript Heading
         </span>
-        <strong className="text-xs text-[#0B3D2C]">{resolved.heading}</strong>
+        <strong className="text-base text-[#0B3D2C]">{resolved.heading}</strong>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
         <div>
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Registered Participant
           </label>
           <select
@@ -102,9 +99,9 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer || participants.length === 0}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-60"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-60"
           >
-            <option value="">Unidentified â€” clear assignment</option>
+            <option value="">Unidentified - clear assignment</option>
             {participants.map((p) => (
               <option key={p.id} value={String(p.id)}>
                 {formatParticipantHeading(p)}{p.verified === 1 ? '' : ' (unverified)'}
@@ -112,14 +109,14 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
             ))}
           </select>
           {participants.length === 0 && (
-            <p className="text-[10px] text-[#78716C] mt-1">
+            <p className="text-xs text-[#78716C] mt-1">
               Register participants above before assigning voices.
             </p>
           )}
         </div>
 
         <div>
-          <label className="block text-[11px] font-bold text-[#0B3D2C] mb-1">
+          <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Reason / Evidence for Attribution
           </label>
           <input
@@ -131,13 +128,13 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="w-full px-2.5 py-1.5 bg-white border border-[#C9A86A] rounded-lg text-xs text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
       </div>
 
       {selectedParticipant && (
-        <label className="flex items-start gap-2 p-2.5 bg-white border border-[#C9A86A] rounded-lg text-xs font-semibold text-[#0B3D2C] cursor-pointer">
+        <label className="flex items-start gap-2 text-base font-semibold text-[#0B3D2C] cursor-pointer">
           <input
             type="checkbox"
             checked={confirmed}
@@ -146,7 +143,7 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="mt-0.5 rounded text-[#0B3D2C] focus:ring-[#C9A86A]"
+            className="mt-1 text-[#0B3D2C] focus:ring-[#C9A86A]"
           />
           <span>
             I confirm that the voice labeled "{segment.speaker_label}" belongs to{' '}
@@ -161,7 +158,7 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
           type="button"
           onClick={handleAssign}
           disabled={!hasReviewer}
-          className={`px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-xs ${
+          className={`px-4 py-2 text-sm font-bold transition-colors ${
             hasReviewer
               ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
               : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -170,9 +167,10 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
           {selectedParticipant ? 'Confirm Assignment Across All Turns' : 'Mark Voice Unidentified'}
         </button>
         {!hasReviewer && (
-          <span className="text-[10px] text-[#B45309]">Enter reviewer name to assign identities</span>
+          <span className="text-xs text-[#B45309]">Enter reviewer name to assign identities</span>
         )}
       </div>
     </div>
   );
 };
+
