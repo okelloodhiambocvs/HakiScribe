@@ -16,9 +16,10 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
           onClick={onBack}
           aria-label="Back to workflow"
           title="Back to workflow"
-          className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center -ml-2 bg-transparent text-[#0B3D2C] hover:text-[#C9A86A] transition-colors"
+          className="min-h-[44px] inline-flex items-center gap-2 px-2 -ml-2 bg-transparent text-[#0B3D2C] hover:text-[#C9A86A] transition-colors font-bold text-sm"
         >
           <ArrowLeft className="w-5 h-5" />
+          <span>Back</span>
         </button>
       </div>
 

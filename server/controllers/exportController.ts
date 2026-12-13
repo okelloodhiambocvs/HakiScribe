@@ -6,7 +6,7 @@ import { SegmentRepo } from '../db/repositories/segmentRepo';
 import { generateWonderSummary } from '../integrations/meta/wonderSummary';
 import { ApiResponse, ExportDocument } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
-import { sanitizeDocxFilename, sanitizeSingleLine } from '../utils/sanitize';
+import { sanitizeDocxFilename, sanitizeSingleLine, safePublicErrorMessage } from '../utils/sanitize';
 
 export class ExportController {
   static async generateSummary(
@@ -38,7 +38,10 @@ export class ExportController {
         },
       });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'SUMMARY_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'SUMMARY_FAILED', message: safePublicErrorMessage(err, 'Summary generation failed.') },
+      });
     }
   }
 
@@ -54,7 +57,10 @@ export class ExportController {
       const { exportDoc } = await ExportService.generateDraftDocx(recordingId, reviewer);
       res.json({ success: true, data: exportDoc });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'EXPORT_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'EXPORT_FAILED', message: safePublicErrorMessage(err, 'Document export failed.') },
+      });
     }
   }
 
@@ -83,11 +89,16 @@ export class ExportController {
       }
 
       res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('X-Download-Options', 'noopen');
+      res.setHeader('Cache-Control', 'no-store');
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
       fs.createReadStream(filePath).pipe(res);
     } catch (err: any) {
-      res.status(500).json({ success: false, error: { code: 'DOWNLOAD_FAILED', message: err.message } });
+      res.status(500).json({
+        success: false,
+        error: { code: 'DOWNLOAD_FAILED', message: safePublicErrorMessage(err, 'Download could not be completed.') },
+      });
     }
   }
 }

@@ -8,6 +8,7 @@ import {
   SegmentWarningBadge,
   tokenizeTranscriptHighlights,
 } from '../../utils/transcriptHighlights';
+import { resolveKenyanCourtSpeakerDisplay } from '../../utils/kenyanCourtSpeakers';
 
 interface SegmentListProps {
   segments: Segment[];
@@ -67,7 +68,13 @@ export const SegmentList: React.FC<SegmentListProps> = ({
         const previewSpans = tokenizeTranscriptHighlights(seg.text_current, {
           confidence: seg.confidence,
         });
-        return [seg.id, { resolved, state, warningBadges, previewSpans }] as const;
+        const courtDisplay = resolveKenyanCourtSpeakerDisplay(
+          seg,
+          segments,
+          speakerRoles,
+          participants
+        );
+        return [seg.id, { resolved, state, warningBadges, previewSpans, courtDisplay }] as const;
       })
     );
   }, [segments, flags, corrections, speakerRoles, participants]);
@@ -153,7 +160,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
                   className="font-bold text-sm text-[#0B3D2C] truncate"
                   title={entry?.resolved.heading}
                 >
-                  {entry?.resolved.heading || seg.speaker}
+                  {entry?.courtDisplay.badgeLabel || entry?.resolved.heading || seg.speaker}
                 </span>
                 <span className="font-mono tabular-nums text-xs text-[#78716C] shrink-0">
                   {seg.start_sec.toFixed(1)}s - {seg.end_sec.toFixed(1)}s

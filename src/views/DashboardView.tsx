@@ -72,14 +72,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={fetchSessions}
             disabled={isLoading}
             aria-label="Refresh dashboard"
             title="Refresh dashboard"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-white hover:bg-[#FAF7F0] text-[#0B3D2C] border border-[#E8D9B8] transition-colors disabled:opacity-50"
+            className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1.5 bg-transparent border-0 text-[#0B3D2C] hover:text-[#8A6D2F] transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
           </button>
@@ -89,7 +89,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('upload')}
             aria-label="Ingest Audio"
             title="Ingest Audio"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors"
+            className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1.5 bg-transparent border-0 text-[#0B3D2C] hover:text-[#8A6D2F] transition-colors"
           >
             <Upload className="w-4 h-4" />
           </button>
@@ -99,7 +99,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             onClick={() => onNavigate('live')}
             aria-label="Open Live Microphone"
             title="Open Live Microphone"
-            className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-white hover:bg-[#FAF7F0] text-[#0B3D2C] border border-[#E8D9B8] transition-colors"
+            className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1.5 bg-transparent border-0 text-[#0B3D2C] hover:text-[#8A6D2F] transition-colors"
           >
             <Mic className="w-4 h-4" />
           </button>
@@ -108,7 +108,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       <SessionMetricsGrid sessions={sessions} />
 
-      <div className="bg-white border border-[#E8D9B8] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#E8D9B8] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h3 className="text-lg font-bold text-[#0B3D2C]">Start or Resume Court Review</h3>
           <p className="text-sm sm:text-base text-[#57534E] leading-relaxed">
@@ -116,11 +116,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => onNavigate('upload')}
-            className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-sm font-bold transition-colors whitespace-nowrap"
+            className="min-h-[32px] px-3 py-1.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] text-xs font-bold transition-colors whitespace-nowrap"
           >
             Upload Case Audio
           </button>
@@ -128,7 +128,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             type="button"
             disabled={isDemoLoading}
             onClick={handleLoadDemo}
-            className="min-h-[44px] px-5 py-2.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] border border-[#C9A86A] text-[#0B3D2C] text-sm font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
+            className="min-h-[32px] px-3 py-1.5 bg-[#FAF7F0] hover:bg-[#E8D9B8] border border-[#C9A86A] text-[#0B3D2C] text-xs font-bold transition-colors disabled:opacity-50 whitespace-nowrap"
           >
             {isDemoLoading ? 'Loading Demo...' : 'Load Demo'}
           </button>
@@ -136,7 +136,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('history')}
-              className="min-h-[44px] px-4 py-2.5 bg-white hover:bg-[#FAF7F0] border border-[#E8D9B8] text-[#0B3D2C] text-sm font-bold transition-colors whitespace-nowrap"
+              className="min-h-[32px] px-3 py-1.5 bg-white hover:bg-[#FAF7F0] border border-[#E8D9B8] text-[#0B3D2C] text-xs font-bold transition-colors whitespace-nowrap"
             >
               Session Archive
             </button>

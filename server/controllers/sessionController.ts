@@ -5,6 +5,7 @@ import { parseIdParam } from '../utils/params';
 import {
   isFiniteRange,
   isSafeSessionStoredPath,
+  safePublicErrorMessage,
   sanitizeSingleLine,
   sanitizeText,
 } from '../utils/sanitize';
@@ -50,7 +51,10 @@ export class SessionController {
       });
       res.status(201).json({ success: true, data: session });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'SESSION_CREATE_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'SESSION_CREATE_FAILED', message: safePublicErrorMessage(err, 'Session creation failed.') },
+      });
     }
   }
 
@@ -93,7 +97,10 @@ export class SessionController {
       });
       res.status(201).json({ success: true, data: saved });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'LIVE_SESSION_SAVE_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'LIVE_SESSION_SAVE_FAILED', message: safePublicErrorMessage(err, 'Live session could not be saved.') },
+      });
     }
   }
 
@@ -103,7 +110,10 @@ export class SessionController {
       const session = SessionService.loadDemoSession(reviewer);
       res.status(201).json({ success: true, data: session });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'LOAD_DEMO_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'LOAD_DEMO_FAILED', message: safePublicErrorMessage(err, 'Failed to load demo session.') },
+      });
     }
   }
 
@@ -117,7 +127,10 @@ export class SessionController {
       const session = SessionService.getSession(id);
       res.json({ success: true, data: session });
     } catch (err: any) {
-      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: err.message } });
+      res.status(404).json({
+        success: false,
+        error: { code: 'NOT_FOUND', message: safePublicErrorMessage(err, 'Session not found.') },
+      });
     }
   }
 
@@ -138,7 +151,10 @@ export class SessionController {
       SessionService.deleteSession(id, reviewer, confirmation);
       res.json({ success: true, data: { message: 'Session permanently removed with content-free log entry.', recording_id: id } });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'DELETE_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'DELETE_FAILED', message: safePublicErrorMessage(err, 'Failed to delete session.') },
+      });
     }
   }
 }

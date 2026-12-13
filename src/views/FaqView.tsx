@@ -34,7 +34,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'LANGUAGES',
     question: 'How does HakiScribe handle English, Kiswahili, and Kenyan Sheng code-switching?',
     answer:
-      'Kenyan courtrooms regularly mix formal English statutory citations, Kiswahili court honorifics ("Mheshimiwa", "mshtakiwa", "dhamana"), and Sheng witness expressions ("makarao", "kwa ground", "nduthi"). HakiScribe preserves code-switched turns verbatim without silent translation and attaches non-intrusive reference gloss notes during review.',
+      'Kenyan courtrooms regularly mix formal English statutory citations, Kiswahili court honorifics ("Mheshimiwa", "mshtakiwa", "dhamana"), and Sheng witness expressions ("makarao", "kwa ground", "nduthi"). HakiScribe preserves code-switched turns verbatim, attaches reference gloss notes, and lets you generate an on-demand Official English translation alongside the original testimony.',
   },
   {
     id: 4,
@@ -62,7 +62,7 @@ export const FAQ_ITEMS: FaqItem[] = [
     category: 'REVIEW',
     question: 'Does AI automatically identify who is speaking by name?',
     answer:
-      'No. Speech diarization only separates distinct audio voices into neutral labels such as "Speaker A" or "Speaker B". AI never guesses a person’s name. Only a human reviewer can register courtroom participants, verify their identity, and explicitly confirm which voice label belongs to which participant.',
+      'In the Transcription view, courtroom turns are grouped under Kenyan judicial roles such as Magistrate, Prosecutor, Complainant, Accused, and Witnesses with provisional display names. Only a human reviewer can verify and lock the official identity of each courtroom participant in the Review Desk before final record sign-off.',
   },
   {
     id: 8,
@@ -156,7 +156,7 @@ export const FaqView: React.FC<FaqViewProps> = ({ onBack }) => {
           className="min-h-[44px] inline-flex items-center gap-2 px-2 -ml-2 bg-transparent text-[#0B3D2C] hover:text-[#C9A86A] transition-colors font-bold text-sm"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span>Back to Workflow</span>
+          <span>Back</span>
         </button>
       </div>
 

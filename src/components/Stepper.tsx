@@ -22,8 +22,8 @@ export const Stepper: React.FC<StepperProps> = ({
   ];
 
   return (
-    <div className="w-full mb-6">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 md:gap-4">
+    <div className="w-full mb-5">
+      <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
         {steps.map((s) => {
           const isActive = currentStep === s.id;
           return (
@@ -32,7 +32,7 @@ export const Stepper: React.FC<StepperProps> = ({
               type="button"
               disabled={!s.enabled}
               onClick={() => onSelectStep(s.id)}
-              className={`min-h-[44px] flex items-center justify-center px-3 py-2.5 font-bold text-sm transition-colors duration-150 ${
+              className={`min-h-[32px] inline-flex items-center justify-center px-3 py-1 font-bold text-xs transition-colors duration-150 ${
                 isActive
                   ? 'bg-[#0B3D2C] text-[#FAF7F0]'
                   : s.enabled

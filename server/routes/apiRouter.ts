@@ -34,6 +34,7 @@ apiRouter.get('/', (_req: Request, res: Response) => {
         'GET /api/v1/transcripts/:id/segments',
         'PUT /api/v1/transcripts/segments/:segmentId',
         'GET /api/v1/transcripts/:id/history',
+        'POST /api/v1/transcripts/translate',
       ],
       review: [
         'POST /api/v1/review/:id/run',

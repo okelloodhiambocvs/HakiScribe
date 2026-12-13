@@ -54,9 +54,10 @@ export const LiveView: React.FC<LiveViewProps> = ({
             onClick={onBackToWorkflow}
             aria-label="Back to workflow"
             title="Back to workflow"
-            className="min-h-[44px] min-w-[44px] -ml-2 text-[#0B3D2C] hover:text-[#C9A86A] transition-colors mb-1 inline-flex items-center justify-center"
+            className="min-h-[44px] inline-flex items-center gap-2 px-2 -ml-2 text-[#0B3D2C] hover:text-[#C9A86A] transition-colors mb-1 font-bold text-sm"
           >
             <ArrowLeft className="w-5 h-5" />
+            <span>Back</span>
           </button>
           <h2 className="text-2xl font-bold text-[#0B3D2C] flex items-center gap-2">
             <Mic className="w-5 h-5 text-[#C9A86A] shrink-0" />

@@ -5,7 +5,7 @@ import { SessionService } from '../services/sessionService';
 import { TranscriptionService } from '../services/transcriptionService';
 import { ApiResponse, RecordingSession, Transcript } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
-import { sanitizeSingleLine } from '../utils/sanitize';
+import { sanitizeSingleLine, safePublicErrorMessage } from '../utils/sanitize';
 
 export class AudioController {
   static upload(req: Request, res: Response<ApiResponse<RecordingSession>>): void {
@@ -32,7 +32,10 @@ export class AudioController {
 
       res.status(201).json({ success: true, data: session });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'UPLOAD_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'UPLOAD_FAILED', message: safePublicErrorMessage(err, 'Audio upload failed.') },
+      });
     }
   }
 
@@ -86,7 +89,10 @@ export class AudioController {
       res.setHeader('Content-Length', String(fileSize));
       fs.createReadStream(safePath).pipe(res);
     } catch (err: any) {
-      res.status(404).json({ success: false, error: { code: 'STREAM_FAILED', message: err.message } });
+      res.status(404).json({
+        success: false,
+        error: { code: 'STREAM_FAILED', message: safePublicErrorMessage(err, 'Audio stream unavailable.') },
+      });
     }
   }
 
@@ -102,7 +108,10 @@ export class AudioController {
       const transcript = await TranscriptionService.transcribeSession(recordingId, forceMock);
       res.json({ success: true, data: transcript });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'TRANSCRIBE_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'TRANSCRIBE_FAILED', message: safePublicErrorMessage(err, 'Transcription failed.') },
+      });
     }
   }
 }

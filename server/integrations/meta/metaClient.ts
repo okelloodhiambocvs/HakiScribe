@@ -53,6 +53,42 @@ export function isMetaConfigured(): boolean {
   return metaKeySource() !== null;
 }
 
+export function isSafeMetaEndpointUrl(rawUrl: string, allowedProtocols: string[]): boolean {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (!allowedProtocols.includes(parsed.protocol)) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (!host) return false;
+
+  // Block cloud metadata and private/internal network targets
+  if (
+    host === '169.254.169.254' ||
+    host === 'metadata.google.internal' ||
+    host === 'metadata' ||
+    host === '0.0.0.0' ||
+    host.startsWith('10.') ||
+    host.startsWith('192.168.') ||
+    host.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(host) ||
+    host.startsWith('fe80:') ||
+    host.startsWith('fc00:') ||
+    host.startsWith('fd')
+  ) {
+    return false;
+  }
+
+  if (process.env.NODE_ENV === 'production' && (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '[::1]')) {
+    return false;
+  }
+
+  return true;
+}
+
 export function validateMetaConfiguration() {
   const baseUrl = (process.env.META_API_BASE || META_API_CONFIG.baseUrl).trim().replace(/\/$/, '');
   const realtimeWsUrl = (process.env.META_REALTIME_WS || META_API_CONFIG.realtimeWsUrl).trim();
@@ -63,11 +99,11 @@ export function validateMetaConfiguration() {
   };
 
   const issues: string[] = [];
-  if (!/^https?:\/\/[^/\s]+/i.test(baseUrl)) {
-    issues.push('META_API_BASE must be a valid http(s) URL.');
+  if (!isSafeMetaEndpointUrl(baseUrl, ['https:', 'http:'])) {
+    issues.push('META_API_BASE must be a valid public http(s) URL.');
   }
-  if (!/^wss?:\/\/[^/\s]+/i.test(realtimeWsUrl)) {
-    issues.push('META_REALTIME_WS must be a valid ws(s) URL.');
+  if (!isSafeMetaEndpointUrl(realtimeWsUrl, ['wss:', 'ws:'])) {
+    issues.push('META_REALTIME_WS must be a valid public ws(s) URL.');
   }
   if (!models.voice || !models.spark || !models.wonder) {
     issues.push('Meta voice, spark, and wonder model identifiers must be non-empty.');

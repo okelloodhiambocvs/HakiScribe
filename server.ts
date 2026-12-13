@@ -22,7 +22,7 @@ app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(securityHeaders);
 app.use(restrictedCors);
-app.use(express.json({ limit: '10mb' }));
+app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 
 // Serve demo audio and evaluation fixtures safely
@@ -43,6 +43,8 @@ app.get('/storage/exports/:filename', (req, res) => {
     return;
   }
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Download-Options', 'noopen');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
   res.sendFile(resolved, (err) => {
     if (err && !res.headersSent) {

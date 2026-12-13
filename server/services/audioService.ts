@@ -130,6 +130,41 @@ export class AudioService {
     return null;
   }
 
+  public static verifyAudioMagicBytes(ext: string, buffer: Buffer): boolean {
+    if (!buffer || buffer.length < 4) return false;
+
+    const headAscii4 = buffer.slice(0, 4).toString('ascii');
+    switch (ext) {
+      case '.wav':
+        return buffer.length >= 12 && headAscii4 === 'RIFF' && buffer.slice(8, 12).toString('ascii') === 'WAVE';
+      case '.mp3':
+        return (
+          headAscii4.startsWith('ID3') ||
+          (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0)
+        );
+      case '.ogg':
+        return headAscii4 === 'OggS';
+      case '.opus':
+        return (
+          headAscii4 === 'OggS' ||
+          (buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3)
+        );
+      case '.m4a':
+        return buffer.length >= 8 && buffer.slice(4, 8).toString('ascii') === 'ftyp';
+      case '.aac':
+      case '.adts':
+        return (
+          (buffer[0] === 0xff && (buffer[1] & 0xf0) === 0xf0) ||
+          (buffer.length >= 8 && buffer.slice(4, 8).toString('ascii') === 'ftyp') ||
+          headAscii4.startsWith('ADIF')
+        );
+      case '.webm':
+        return buffer[0] === 0x1a && buffer[1] === 0x45 && buffer[2] === 0xdf && buffer[3] === 0xa3;
+      default:
+        return false;
+    }
+  }
+
   public static validateAudioFile(file: Express.Multer.File): ValidatedAudio {
     this.ensureUploadDir();
 
@@ -144,6 +179,10 @@ export class AudioService {
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_AUDIO_EXTENSIONS.includes(ext)) {
       throw new Error(`Unsupported audio format '${ext}'. Supported formats: ${ALLOWED_AUDIO_EXTENSIONS.join(', ')}`);
+    }
+
+    if (!this.verifyAudioMagicBytes(ext, file.buffer)) {
+      throw new Error(`Uploaded file binary signature does not match declared '${ext}' audio format.`);
     }
 
     // Compute SHA-256 fingerprint

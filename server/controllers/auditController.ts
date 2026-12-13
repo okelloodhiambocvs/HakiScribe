@@ -9,7 +9,7 @@ import {
 import { DiagnosticService, DiagnosticTurnInput } from '../services/diagnosticService';
 import { ApiCallLedgerEntry, ApiResponse, AuditEvent } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
-import { clampInt, sanitizeSingleLine } from '../utils/sanitize';
+import { clampInt, safePublicErrorMessage, sanitizeSingleLine } from '../utils/sanitize';
 
 export class AuditController {
   static getEvents(req: Request, res: Response<ApiResponse<AuditEvent[]>>): void {
@@ -42,7 +42,7 @@ export class AuditController {
     });
 
     const checks = [
-      { name: 'SQLite Database', status: 'OK', note: 'data/hakiscribe.db active with WAL mode' },
+      { name: 'SQLite Database', status: 'OK', note: 'SQLite persistence active (WAL mode)' },
       { name: 'Audio Ingestion Pipeline', status: 'OK', note: '25MB limit, SHA-256 fingerprinting' },
       modelStatus(META_API_CONFIG.voiceModel, 'Muse Voice Transcribe (batch)'),
       {
@@ -99,7 +99,7 @@ export class AuditController {
     } catch (err: any) {
       res.status(400).json({
         success: false,
-        error: { code: 'DIAGNOSTIC_ERROR', message: err.message || 'Diagnostic run failed' },
+        error: { code: 'DIAGNOSTIC_ERROR', message: safePublicErrorMessage(err, 'Diagnostic run failed.') },
       });
     }
   }

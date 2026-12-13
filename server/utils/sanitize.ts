@@ -68,3 +68,15 @@ export function isSafeSessionStoredPath(storedPath: unknown): boolean {
     (root) => resolved === root || resolved.startsWith(root + path.sep)
   );
 }
+
+export function safePublicErrorMessage(err: unknown, fallback = 'Request could not be completed.'): string {
+  const raw = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  const singleLine = raw.split('\n')[0].trim();
+  if (!singleLine) return fallback;
+  if (
+    /SQLITE_|ENOENT|EACCES|EPERM|EISDIR|\/app\/|\/Users\/|\/home\/|[A-Z]:\\|node_modules/i.test(singleLine)
+  ) {
+    return fallback;
+  }
+  return singleLine.slice(0, 220);
+}

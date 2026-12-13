@@ -139,9 +139,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
           disabled={isLoading}
           aria-label="Refresh session archive"
           title="Refresh session archive"
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#C9A86A] transition-colors self-start sm:self-auto"
+          className="min-h-[32px] min-w-[32px] flex items-center justify-center p-1.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#C9A86A] transition-colors self-start sm:self-auto"
         >
-          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
 
@@ -205,7 +205,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                 setStatusFilter('ALL');
                 setSourceFilter('ALL');
               }}
-              className="min-h-[44px] px-4 py-2 bg-[#C9A86A] text-[#0B3D2C] text-sm font-bold hover:bg-[#b89657]"
+              className="min-h-[32px] px-3 py-1 bg-[#C9A86A] text-[#0B3D2C] text-xs font-bold hover:bg-[#b89657]"
             >
               Reset Filters
             </button>
@@ -255,7 +255,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -263,7 +263,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       onSelectSession(session);
                       onNavigate('review');
                     }}
-                    className="min-h-[44px] px-3.5 py-2 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-bold text-sm transition-colors"
+                    className="min-h-[30px] px-2.5 py-1 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-bold text-xs transition-colors"
                   >
                     Open Review
                   </button>
@@ -275,7 +275,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       onSelectSession(session);
                       onNavigate('export');
                     }}
-                    className="min-h-[44px] px-3.5 py-2 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] font-bold text-sm transition-colors"
+                    className="min-h-[30px] px-2.5 py-1 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] font-bold text-xs transition-colors"
                   >
                     Export Draft
                   </button>
@@ -283,7 +283,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                   <button
                     type="button"
                     onClick={() => handleOpenAudit(session)}
-                    className="min-h-[44px] px-3.5 py-2 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-sm transition-colors"
+                    className="min-h-[30px] px-2.5 py-1 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-xs transition-colors"
                   >
                     Audit
                   </button>
@@ -293,9 +293,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     onClick={() => setSessionToDelete(session)}
                     aria-label={`Delete ${session.filename}`}
                     title={`Delete ${session.filename}`}
-                    className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 bg-red-50 hover:bg-red-100 text-[#B91C1C] transition-colors"
+                    className="min-h-[30px] min-w-[30px] flex items-center justify-center p-1.5 bg-red-50 hover:bg-red-100 text-[#B91C1C] transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>

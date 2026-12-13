@@ -37,8 +37,8 @@ export { ROLE_DISPLAY_LABELS };
 
 export const PRIVACY_NOTICE =
   'Audio is processed with AI models. This system uses synthetic demonstration data only with fictional court proceedings. ' +
-  'Recordings and generated exports stay in your session until deleted. The tool never translates, paraphrases, ' +
-  'adds words, or makes judicial decisions.';
+  'Recordings and generated exports stay in your session until deleted. The tool preserves verbatim speech without altering or paraphrasing words; ' +
+  'official English translations of Kiswahili or Sheng are displayed separately on request.';
 
 export const FOOTER_TAGLINE = 'Clarity in Every Proceeding';
 export const FOOTER_DISCLAIMER = 'AI proposes, human reviews. Drafts only - not certified court records.';

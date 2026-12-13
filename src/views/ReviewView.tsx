@@ -172,7 +172,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           <button
             type="button"
             onClick={onNavigateToExport}
-            className="min-h-[44px] w-full sm:w-auto px-4 py-2 text-sm font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors self-start md:self-auto whitespace-nowrap"
+            className="min-h-[34px] px-3.5 py-1.5 text-xs font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors self-start md:self-auto whitespace-nowrap"
           >
             Proceed to Export Draft
           </button>

@@ -5,6 +5,11 @@ import { resolveSegmentSpeaker } from '../../../shared/participants';
 import { extractKenyanGlossaryMatches, formatLanguageLabel, detectSegmentLanguage } from '../../../shared/language';
 import { ApiClient } from '../../services/apiClient';
 import {
+  needsOfficialEnglishTranslation,
+  translateKenyanJudicialTextToEnglish,
+  TranslationResult,
+} from '../../../shared/translator';
+import {
   getSegmentWarningBadges,
   SegmentWarningBadge,
   tokenizeTranscriptHighlights,
@@ -64,6 +69,8 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
   const [editReason, setEditReason] = useState('');
   const [internalRate, setInternalRate] = useState<number>(1.0);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [officialTranslation, setOfficialTranslation] = useState<TranslationResult | null>(null);
+  const [isTranslating, setIsTranslating] = useState(false);
   const internalAudioRef = useRef<HTMLAudioElement | null>(null);
   const audioRef = externalAudioRef || internalAudioRef;
   const playbackRate = controlledRate ?? internalRate;
@@ -72,6 +79,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
     setEditText(segment.text_current);
     setEditReason('');
     setValidationError(null);
+    setOfficialTranslation(null);
   }, [segment.id, segment.text_current]);
 
   useEffect(() => {
@@ -132,6 +140,19 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
     ? segment.language
     : detectSegmentLanguage(segment.text_current);
   const glossaryMatches = extractKenyanGlossaryMatches(segment.text_current);
+  const supportsEnglishTranslation = needsOfficialEnglishTranslation(editText, detectedLang);
+
+  const handleTranslateToOfficialEnglish = async () => {
+    const instant = translateKenyanJudicialTextToEnglish(editText, detectedLang);
+    setOfficialTranslation(instant);
+    setIsTranslating(true);
+    try {
+      const result = await ApiClient.translateToOfficialEnglish(editText, detectedLang);
+      setOfficialTranslation(result);
+    } finally {
+      setIsTranslating(false);
+    }
+  };
 
   const unclearEvidences = flags
     .filter((f) => f.segment_id === segment.id && f.flag_type === 'UNCLEAR_PASSAGE')
@@ -343,6 +364,41 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
             </p>
           </div>
         </div>
+
+        {supportsEnglishTranslation && (
+          <div className="space-y-2 py-1">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#0B3D2C]">
+                Official English Translation (Swahili / Sheng)
+              </span>
+              <button
+                type="button"
+                onClick={handleTranslateToOfficialEnglish}
+                disabled={isTranslating}
+                className="min-h-[38px] inline-flex items-center gap-1.5 px-3 py-1 bg-[#FAF7F0] border border-[#C9A86A] text-[#0B3D2C] hover:bg-[#E8D9B8]/60 text-xs font-bold transition-colors"
+              >
+                <Languages className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isTranslating
+                    ? 'Translating...'
+                    : officialTranslation
+                    ? 'Refresh Official English'
+                    : 'Translate to Official English'}
+                </span>
+              </button>
+            </div>
+            {officialTranslation && (
+              <div className="p-3 bg-[#FAF7F0] border border-[#C9A86A] space-y-1">
+                <p className="text-base text-[#1F2A24] font-medium leading-relaxed">
+                  "{officialTranslation.officialEnglish}"
+                </p>
+                <p className="text-xs text-[#78716C]">
+                  Reference translation only - verbatim Kiswahili/Sheng record above remains intact.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
 
         {glossaryMatches.length > 0 && (
           <div className="py-2 text-sm space-y-1">

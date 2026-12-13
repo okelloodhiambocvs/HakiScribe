@@ -264,12 +264,12 @@ export const UploadView: React.FC<UploadViewProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+        <div className="flex flex-wrap items-center gap-2 pt-2">
           <button
             type="button"
             disabled={!canUpload || isUploading}
             onClick={handleUploadAndValidate}
-            className={`min-h-[44px] w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
+            className={`min-h-[34px] px-3.5 py-1.5 font-bold text-xs transition-colors ${
               canUpload && !isUploading
                 ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                 : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -281,18 +281,18 @@ export const UploadView: React.FC<UploadViewProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="min-h-[44px] w-full sm:w-auto px-4 py-2.5 font-semibold text-sm text-[#1F2A24] bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] transition-colors"
+            className="min-h-[34px] px-3 py-1.5 font-semibold text-xs text-[#1F2A24] bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] transition-colors"
           >
             Clear Selection
           </button>
 
           {!recording && (
-            <div className="sm:ml-auto w-full sm:w-auto">
+            <div className="sm:ml-auto">
               <button
                 type="button"
                 disabled={isUploading}
                 onClick={handleLoadDemo}
-                className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 font-bold text-sm bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
+                className="min-h-[34px] px-3.5 py-1.5 font-bold text-xs bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
               >
                 Load Demo
               </button>

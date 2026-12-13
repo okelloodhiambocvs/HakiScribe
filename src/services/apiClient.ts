@@ -13,6 +13,7 @@ import {
 } from '../../shared/types';
 import { AppStorage } from './storage';
 import { API_BASE, apiPostForm, apiRequest } from './apiHttp';
+import { translateKenyanJudicialTextToEnglish, TranslationResult } from '../../shared/translator';
 
 export class ApiClient {
   static async loadDemo(reviewer: string): Promise<RecordingSession> {
@@ -309,5 +310,16 @@ export class ApiClient {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+  }
+
+  static async translateToOfficialEnglish(text: string, language?: string): Promise<TranslationResult> {
+    try {
+      return await apiRequest<TranslationResult>('/transcripts/translate', {
+        method: 'POST',
+        body: JSON.stringify({ text, language }),
+      });
+    } catch {
+      return translateKenyanJudicialTextToEnglish(text, language);
+    }
   }
 }

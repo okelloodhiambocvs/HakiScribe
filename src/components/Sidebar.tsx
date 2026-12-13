@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, X } from 'lucide-react';
+import { Menu, QrCode, X } from 'lucide-react';
 import { Step } from '../types';
 
 interface SidebarProps {
@@ -12,6 +12,7 @@ interface SidebarProps {
   onOpenAbout: () => void;
   onOpenHowItWorks: () => void;
   onOpenFaq: () => void;
+  onOpenQr?: () => void;
   hasRecording: boolean;
   hasTranscript: boolean;
 }
@@ -26,6 +27,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onOpenAbout,
   onOpenHowItWorks,
   onOpenFaq,
+  onOpenQr,
   hasRecording,
   hasTranscript,
 }) => {
@@ -170,10 +172,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           type="button"
           onClick={handleOpenFaq}
-          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
+          className="min-h-[36px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
         >
           FAQ
         </button>
+        {onOpenQr && (
+          <button
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              onOpenQr();
+            }}
+            aria-label="Open QR Code for Mobile Access"
+            title="Open QR Code"
+            className="min-h-[36px] px-2 inline-flex items-center gap-1 text-sm md:text-xs font-bold text-[#C9A86A] hover:text-white transition-colors whitespace-nowrap"
+          >
+            <QrCode className="w-3.5 h-3.5" />
+            <span>QR</span>
+          </button>
+        )}
       </div>
     </div>
   );

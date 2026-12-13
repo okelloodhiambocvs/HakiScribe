@@ -13,6 +13,7 @@ import { HistoryView } from './views/HistoryView';
 import { AboutView } from './views/AboutView';
 import { HowItWorksView } from './views/HowItWorksView';
 import { FaqView } from './views/FaqView';
+import { QrAccessModal } from './components/QrAccessModal';
 import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping, Step } from './types';
 import { AppStorage } from './services/storage';
 import { ApiClient } from './services/apiClient';
@@ -35,6 +36,7 @@ export const App: React.FC = () => {
   const [showAbout, setShowAbout] = useState(false);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
   const [showFaq, setShowFaq] = useState(false);
+  const [showQrModal, setShowQrModal] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback(
@@ -184,6 +186,7 @@ export const App: React.FC = () => {
           setShowAbout(false);
           setShowHowItWorks(false);
         }}
+        onOpenQr={() => setShowQrModal(true)}
         hasRecording={hasRecording}
         hasTranscript={hasTranscript}
       />
@@ -327,6 +330,15 @@ export const App: React.FC = () => {
 
       {/* Global Accessible Notification Toasts */}
       <NotificationToast toasts={toasts} onDismiss={dismissToast} />
+
+      {/* Global Quick QR Access Modal */}
+      <QrAccessModal
+        isOpen={showQrModal}
+        onClose={() => setShowQrModal(false)}
+        title="HakiScribe-AI QR Access"
+        subtitle="Scan to open HakiScribe-AI directly on your mobile device or copy the verified URL."
+        targetUrl={typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}
+      />
     </div>
   );
 };

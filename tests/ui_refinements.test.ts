@@ -110,10 +110,14 @@ describe('Transcript Highlighting, Warning Badges & Requested UI Refinements', (
       assert.ok(dashboard.includes('Load Demo'));
     });
 
-    it('removes Step 7 arrow SVG and restores click-to-open stage behavior in HowItWorksView', () => {
+    it('removes Step 7 arrow SVG and redundant stage/title headers while preserving click-to-open stage behavior in HowItWorksView', () => {
       const howItWorks = readSource('src/views/HowItWorksView.tsx');
       assert.ok(!howItWorks.includes('isLaunch'));
       assert.ok(!howItWorks.includes('<polygon'));
+      assert.ok(!howItWorks.includes('Stage {step.id} of'));
+      assert.ok(!howItWorks.includes('Reviewer Identity & Consent'));
+      assert.ok(!howItWorks.includes('Audio Validation & Hash'));
+      assert.ok(!howItWorks.includes('Watermarked Draft Export'));
       assert.ok(howItWorks.includes('aria-expanded={isOpen}'));
       assert.ok(howItWorks.includes('useState<number | null>(null)'));
     });

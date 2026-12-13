@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Printer } from 'lucide-react';
+import { Printer, QrCode } from 'lucide-react';
 import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping } from '../types';
-import { calculateMetrics } from '../services/evaluation';
 import { generateDocxBlob } from '../services/docxExport';
 import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
 import { resolveSegmentSpeaker } from '../../shared/participants';
-import { MetricsSummaryGrid } from '../components/export/MetricsSummaryGrid';
+import { buildExportShareUrl, generateQrDataUrl, sanitizeShareUrl } from '../utils/qrShare';
+import { QrAccessModal } from '../components/QrAccessModal';
 
 interface ExportViewProps {
   reviewer: string;
@@ -34,10 +34,16 @@ export const ExportView: React.FC<ExportViewProps> = ({
   onNotify,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedDoc, setGeneratedDoc] = useState<{ blob: Blob; filename: string } | null>(null);
+  const [generatedDoc, setGeneratedDoc] = useState<{
+    blob: Blob;
+    filename: string;
+    serverFilename?: string;
+  } | null>(null);
   const [summaryEn, setSummaryEn] = useState<string | null>(null);
   const [summarySw, setSummarySw] = useState<string | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [inlineQrSrc, setInlineQrSrc] = useState<string>('');
 
   useEffect(() => {
     if (!recording) return;
@@ -70,6 +76,31 @@ export const ExportView: React.FC<ExportViewProps> = ({
     };
   }, [recording?.id, segments.length]);
 
+  const currentOrigin =
+    typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000';
+  const shareUrl =
+    (generatedDoc?.serverFilename &&
+      buildExportShareUrl(currentOrigin, generatedDoc.serverFilename)) ||
+    sanitizeShareUrl(typeof window !== 'undefined' ? window.location.href : currentOrigin);
+
+  useEffect(() => {
+    if (!generatedDoc) {
+      setInlineQrSrc('');
+      return;
+    }
+    let active = true;
+    generateQrDataUrl(shareUrl, 132)
+      .then((src) => {
+        if (active) setInlineQrSrc(src);
+      })
+      .catch(() => {
+        if (active) setInlineQrSrc('');
+      });
+    return () => {
+      active = false;
+    };
+  }, [generatedDoc, shareUrl]);
+
   if (!recording) {
     return (
       <div className="text-center py-10 space-y-3">
@@ -78,7 +109,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToUpload}
-          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[34px] px-3.5 py-1.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-xs hover:bg-[#082E21]"
         >
           Go to Upload
         </button>
@@ -94,7 +125,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToTranscribe}
-          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[34px] px-3.5 py-1.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-xs hover:bg-[#082E21]"
         >
           Go to Transcribe
         </button>
@@ -104,7 +135,6 @@ export const ExportView: React.FC<ExportViewProps> = ({
 
   const hasReviewer = Boolean(reviewer.trim());
   const unresolvedFlags = flags.filter((f) => f.status === 'OPEN' || f.status === 'RETAINED');
-  const metrics = calculateMetrics(segments, corrections, flags, 180, recording.filename);
 
   const notify = (msg: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
     if (onNotify) onNotify(msg, type);
@@ -120,12 +150,14 @@ export const ExportView: React.FC<ExportViewProps> = ({
     try {
       let exportedSummaryEn = summaryEn || '';
       let exportedSummarySw = summarySw || '';
+      let serverFilename: string | undefined;
 
       try {
         const exportRecord = await ApiClient.generateDocx(recording.id, reviewer.trim());
         if (exportRecord) {
           exportedSummaryEn = exportRecord.summary_en || exportedSummaryEn;
           exportedSummarySw = exportRecord.summary_sw || exportedSummarySw;
+          serverFilename = exportRecord.docx_filename;
           setSummaryEn(exportedSummaryEn || null);
           setSummarySw(exportedSummarySw || null);
         }
@@ -144,7 +176,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         summarySw: exportedSummarySw || undefined,
       });
 
-      setGeneratedDoc(result);
+      setGeneratedDoc({ ...result, serverFilename });
 
       AppStorage.addExport({
         id: Date.now(),
@@ -162,7 +194,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         model: 'docx_watermarked_generator',
         status: 'SUCCESS',
         duration_ms: 320,
-        note: `Generated draft ${result.filename} with watermarks and Appendices D & E`,
+        note: `Generated draft ${result.filename} with watermarks and bilingual summary`,
       });
 
       notify(`Generated watermarked draft: ${result.filename}`, 'success');
@@ -200,11 +232,11 @@ export const ExportView: React.FC<ExportViewProps> = ({
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-7">
       <div>
         <h2 className="text-2xl font-bold text-[#0B3D2C]">Download Document</h2>
         <p className="text-base text-[#57534E] mt-1 leading-relaxed">
-          Generate and download watermarked DOCX transcript with complete audit logs, plain-language summaries, and evaluation metrics.
+          Generate and download the watermarked Word transcript draft (.docx) with human correction history and bilingual summaries.
         </p>
       </div>
 
@@ -217,8 +249,6 @@ export const ExportView: React.FC<ExportViewProps> = ({
           Enter your reviewer name in the sidebar or menu to generate a draft.
         </div>
       )}
-
-      <MetricsSummaryGrid metrics={metrics} />
 
       {unresolvedFlags.length > 0 && (
         <div className="text-base space-y-2">
@@ -247,16 +277,16 @@ export const ExportView: React.FC<ExportViewProps> = ({
               Official Kenyan Court Hearing Transcript Draft (.docx)
             </strong>
             <p className="text-gray-600 leading-relaxed">
-              Includes diagonal watermark, header/footer non-certification warnings, {segments.length} verbatim speaker turns, {corrections.length} audit trail corrections, Appendix D bilingual summary (English &amp; Kiswahili), and Appendix E accuracy metrics.
+              Includes diagonal watermark, header/footer non-certification warnings, {segments.length} verbatim speaker turns, {corrections.length} human audit entries, and plain-language summaries (English &amp; Kiswahili).
             </p>
           </div>
 
-          <div className="pt-1 flex flex-wrap items-center gap-3">
+          <div className="pt-1 flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={handleGenerateDocx}
               disabled={!hasReviewer || isGenerating}
-              className={`min-h-[44px] w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
+              className={`min-h-[34px] px-3.5 py-1.5 font-bold text-xs transition-colors ${
                 hasReviewer && !isGenerating
                   ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                   : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -269,7 +299,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
               <button
                 type="button"
                 onClick={handleDownload}
-                className="min-h-[44px] w-full sm:w-auto px-6 py-2.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors break-all"
+                className="min-h-[34px] px-3.5 py-1.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-xs transition-colors break-all"
               >
                 Download ({generatedDoc.filename})
               </button>
@@ -279,13 +309,13 @@ export const ExportView: React.FC<ExportViewProps> = ({
               type="button"
               onClick={handleGenerateSummary}
               disabled={isGeneratingSummary}
-              className={`min-h-[44px] w-full sm:w-auto px-5 py-2.5 font-bold text-sm border border-[#0B3D2C] transition-colors ${
+              className={`min-h-[34px] px-3 py-1.5 font-bold text-xs border border-[#0B3D2C] transition-colors ${
                 isGeneratingSummary
                   ? 'bg-stone-100 text-stone-400 cursor-wait'
                   : 'bg-white hover:bg-[#FAF7F0] text-[#0B3D2C]'
               }`}
             >
-              {isGeneratingSummary ? 'Generating Bilingual Summary...' : 'Refresh Bilingual Summary'}
+              {isGeneratingSummary ? 'Generating Summary...' : 'Refresh Bilingual Summary'}
             </button>
 
             <button
@@ -293,12 +323,44 @@ export const ExportView: React.FC<ExportViewProps> = ({
               onClick={() => window.print()}
               aria-label="Print or Save as PDF"
               title="Print or Save as PDF"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
+              className="min-h-[34px] min-w-[34px] flex items-center justify-center p-1.5 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
             >
-              <Printer className="w-5 h-5" />
+              <Printer className="w-4 h-4" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              aria-label="Open QR Code for Download and Sharing"
+              title="Open QR Code"
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-[#FAF7F0] border border-[#C9A86A] text-[#0B3D2C] font-bold text-xs transition-colors"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>QR Code</span>
             </button>
           </div>
         </div>
+
+        {generatedDoc && inlineQrSrc && (
+          <div className="bg-white border border-[#E8D9B8] p-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 max-w-xl">
+            <img
+              src={inlineQrSrc}
+              alt={`QR code for ${generatedDoc.filename}`}
+              className="w-24 h-24 shrink-0 border border-[#E8D9B8] p-1 bg-white"
+            />
+            <div className="space-y-1 min-w-0">
+              <div className="text-sm font-bold text-[#0B3D2C]">
+                Scan QR for Direct Draft Access
+              </div>
+              <p className="text-xs text-[#57534E] leading-relaxed">
+                Scan on your phone or open the QR modal to copy the verified draft link cleanly.
+              </p>
+              <p className="text-[11px] font-mono text-[#78716C] truncate">
+                {shareUrl}
+              </p>
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="text-base space-y-1.5">
@@ -322,6 +384,18 @@ export const ExportView: React.FC<ExportViewProps> = ({
           </div>
         </div>
       </div>
+
+      <QrAccessModal
+        isOpen={qrModalOpen}
+        onClose={() => setQrModalOpen(false)}
+        title="Draft Document QR Access"
+        subtitle={
+          generatedDoc?.serverFilename
+            ? `Scan this QR code to download ${generatedDoc.filename} directly or copy the link.`
+            : 'Scan this QR code to open this session on another device or copy the link.'
+        }
+        targetUrl={shareUrl}
+      />
     </div>
   );
 };

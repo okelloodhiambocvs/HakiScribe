@@ -113,12 +113,34 @@ export function isAllowedOrigin(origin: string | undefined, hostHeader: string |
   return false;
 }
 
-export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
+export function securityHeaders(req: Request, res: Response, next: NextFunction): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(), geolocation=(), payment=(), usb=()');
   res.setHeader('X-DNS-Prefetch-Control', 'off');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+
+  const csp = req.path.startsWith('/api/')
+    ? "default-src 'none'; frame-ancestors 'none'"
+    : [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        "media-src 'self' blob:",
+        "connect-src 'self' ws: wss:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+      ].join('; ');
+  res.setHeader('Content-Security-Policy', csp);
   next();
 }
 
@@ -155,6 +177,16 @@ export function createRateLimiter(options: { windowMs: number; max: number }) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const key = req.ip || req.socket.remoteAddress || 'unknown';
     const now = Date.now();
+
+    // Prevent unbounded memory growth from high-cardinality client IPs
+    if (buckets.size > 1000) {
+      for (const [k, v] of buckets.entries()) {
+        if (v.resetAt <= now) {
+          buckets.delete(k);
+        }
+      }
+    }
+
     const entry = buckets.get(key);
 
     if (!entry || entry.resetAt <= now) {

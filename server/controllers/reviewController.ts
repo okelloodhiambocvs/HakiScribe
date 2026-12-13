@@ -4,7 +4,7 @@ import { ParticipantService } from '../services/participantService';
 import { AIReviewResult, ApiResponse, CourtParticipant, ReviewFlag, SpeakerRoleMapping } from '../../shared/types';
 import { TAXONOMY_ROLES } from '../../shared/taxonomy';
 import { parseIdParam } from '../utils/params';
-import { sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
+import { safePublicErrorMessage, sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
 
 const VALID_DECISIONS = new Set(['ACCEPT', 'DISMISS', 'RETAIN']);
 
@@ -21,7 +21,10 @@ export class ReviewController {
       const result = await ReviewService.triggerAiReview(recordingId, forceMock);
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'REVIEW_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'REVIEW_FAILED', message: safePublicErrorMessage(err, 'Review execution failed.') },
+      });
     }
   }
 
@@ -63,7 +66,10 @@ export class ReviewController {
       );
       res.json({ success: true, data: result });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'FLAG_DECISION_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'FLAG_DECISION_FAILED', message: safePublicErrorMessage(err, 'Could not record flag decision.') },
+      });
     }
   }
 
@@ -99,7 +105,10 @@ export class ReviewController {
       });
       res.json({ success: true, data: mapping });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'ROLE_ASSIGN_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'ROLE_ASSIGN_FAILED', message: safePublicErrorMessage(err, 'Failed to assign courtroom role.') },
+      });
     }
   }
 
@@ -127,7 +136,10 @@ export class ReviewController {
       ReviewService.unassignSpeakerRole(recordingId, speakerLabel, reviewer, reason);
       res.json({ success: true, data: null });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'ROLE_CLEAR_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'ROLE_CLEAR_FAILED', message: safePublicErrorMessage(err, 'Failed to clear speaker role.') },
+      });
     }
   }
 
@@ -156,7 +168,10 @@ export class ReviewController {
       );
       res.json({ success: true, data: participant });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'PARTICIPANT_REGISTER_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'PARTICIPANT_REGISTER_FAILED', message: safePublicErrorMessage(err, 'Failed to register participant.') },
+      });
     }
   }
 
@@ -183,7 +198,10 @@ export class ReviewController {
       const participant = ParticipantService.verifyParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: participant });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'PARTICIPANT_VERIFY_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'PARTICIPANT_VERIFY_FAILED', message: safePublicErrorMessage(err, 'Failed to verify participant.') },
+      });
     }
   }
 
@@ -200,7 +218,10 @@ export class ReviewController {
       ParticipantService.deleteParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: null });
     } catch (err: any) {
-      res.status(400).json({ success: false, error: { code: 'PARTICIPANT_DELETE_FAILED', message: err.message } });
+      res.status(400).json({
+        success: false,
+        error: { code: 'PARTICIPANT_DELETE_FAILED', message: safePublicErrorMessage(err, 'Failed to remove participant.') },
+      });
     }
   }
 }

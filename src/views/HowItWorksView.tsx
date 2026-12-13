@@ -9,6 +9,7 @@ import {
   ClipboardCheck,
   FileCheck2,
   Archive,
+  X,
 } from 'lucide-react';
 
 interface HowItWorksViewProps {
@@ -18,7 +19,6 @@ interface HowItWorksViewProps {
 interface ProcessStep {
   id: number;
   verb: string;
-  title: string;
   barSummary: string;
   fullDesc: string;
   widthClass: string;
@@ -32,7 +32,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 1,
     verb: 'attest.',
-    title: 'Reviewer Identity & Consent',
     barSummary: 'Sign in and confirm consented audio.',
     fullDesc:
       'Enter your reviewer name in the navigation menu to anchor every action in the immutable audit ledger, and confirm synthetic or consented courtroom audio before ingestion.',
@@ -45,7 +44,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 2,
     verb: 'validate.',
-    title: 'Audio Validation & Hash',
     barSummary: 'Check format, 25MB cap, and SHA-256 hash.',
     fullDesc:
       'Upload WAV, MP3, M4A, AAC, OGG, OPUS, or WEBM courtroom audio or load the built-in demo. Files are verified against the 25MB threshold and fingerprinted with a SHA-256 hash.',
@@ -58,7 +56,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 3,
     verb: 'capture.',
-    title: 'Batch or Live Capture',
     barSummary: 'Send uploaded audio or record live turns.',
     fullDesc:
       'Submit uploaded courtroom audio into the batch transcription queue or open the Live Microphone to record consented speech turns in real time.',
@@ -71,7 +68,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 4,
     verb: 'diarize.',
-    title: 'Verbatim Diarization',
     barSummary: 'Transcribe English, Kiswahili, and Sheng turns.',
     fullDesc:
       'Muse Voice Transcribe segments English, Kiswahili, and Kenyan Sheng code-switched speech into timestamped speaker turns while locking original AI text permanently.',
@@ -84,7 +80,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 5,
     verb: 'flag.',
-    title: 'Evidence-Backed Flags',
     barSummary: 'Highlight numbers and citations backed by quotes.',
     fullDesc:
       'Automated review highlights uncertain numbers, dates, statutory sections, and disfluencies, automatically dropping any suggestion not supported by verbatim quotes.',
@@ -97,7 +92,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 6,
     verb: 'review.',
-    title: 'Human Review Desk',
     barSummary: 'Play audio, map court roles, and log edit reasons.',
     fullDesc:
       'Play exact audio timestamps behind every segment, assign verified participant roles (Magistrate, Prosecutor, Advocate, Witness), resolve flags, and record a mandatory reason for every edit.',
@@ -110,7 +104,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 7,
     verb: 'export.',
-    title: 'Watermarked Draft Export',
     barSummary: 'Download watermarked DOCX draft with audit log.',
     fullDesc:
       'Generate and download a Word document (.docx) stamped "DRAFT - NOT CERTIFIED", complete with verbatim transcript, human edit ledger, unresolved issues, and bilingual orientation.',
@@ -123,7 +116,6 @@ const PROCESS_STEPS: ProcessStep[] = [
   {
     id: 8,
     verb: 'archive.',
-    title: 'Evaluation & Session Archive',
     barSummary: 'Track WER/CER metrics and preserve full audit trail.',
     fullDesc:
       'Review objective Word Error Rate (WER) and Character Error Rate (CER) metrics across English, Kiswahili, and Sheng transcripts and manage archived sessions safely.',
@@ -153,7 +145,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
           className="min-h-[44px] inline-flex items-center gap-2 px-2 bg-transparent text-[#0B3D2C] hover:text-[#C9A86A] transition-colors font-bold text-sm"
         >
           <ArrowLeft className="w-5 h-5" />
-          <span>Back to Workflow</span>
+          <span>Back</span>
         </button>
       </div>
 
@@ -220,17 +212,20 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
                 {isOpen && (
                   <article
                     id={`how-stage-card-${step.id}`}
-                    className="p-4 sm:p-5 bg-white border border-[#0B3D2C] border-l-4 border-l-[#C9A86A] space-y-1.5"
+                    className="p-4 sm:p-5 bg-white border border-[#0B3D2C] border-l-4 border-l-[#C9A86A] flex items-start justify-between gap-4"
                   >
-                    <div className="text-xs font-bold uppercase tracking-wider text-[#C9A86A] tabular-nums">
-                      Stage {step.id} of {PROCESS_STEPS.length} - {step.verb}
-                    </div>
-                    <h2 className="text-lg font-bold text-[#0B3D2C]">
-                      {step.id}. {step.title}
-                    </h2>
                     <p className="text-base text-[#1F2A24] leading-relaxed">
                       {step.fullDesc}
                     </p>
+                    <button
+                      type="button"
+                      onClick={() => setOpenStepIndex(null)}
+                      aria-label={`Close step ${step.id} details`}
+                      title="Close"
+                      className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#57534E] hover:text-[#0B3D2C] shrink-0"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </article>
                 )}
               </div>
