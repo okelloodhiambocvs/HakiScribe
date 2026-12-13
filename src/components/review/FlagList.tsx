@@ -73,7 +73,7 @@ export const FlagList: React.FC<FlagListProps> = ({
           Review Guardrail Flags ({flags.length})
         </h3>
 
-        <div className="flex flex-wrap gap-1 text-xs">
+        <div className="flex flex-wrap gap-1.5 text-xs">
           {[
             { id: 'ALL', label: 'All' },
             { id: 'UNCLEAR', label: 'Unclear' },
@@ -86,7 +86,7 @@ export const FlagList: React.FC<FlagListProps> = ({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`px-2.5 py-1 font-semibold transition-colors ${
+              className={`min-h-[44px] px-3 py-1.5 font-semibold transition-colors ${
                 categoryFilter === cat.id
                   ? 'bg-[#0B3D2C] text-white'
                   : 'bg-[#E8D9B8]/60 text-[#57534E] hover:bg-[#E8D9B8]'
@@ -121,10 +121,10 @@ export const FlagList: React.FC<FlagListProps> = ({
             return (
               <div
                 key={flag.id}
-                className={`text-base space-y-2 ${isDismissed ? 'opacity-70' : ''}`}
+                className={`text-base space-y-2 border-b border-[#E8D9B8]/70 pb-4 ${isDismissed ? 'opacity-70' : ''}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="font-bold text-[#0B3D2C] text-sm uppercase tracking-wider">
                       {flag.flag_type.replace(/_/g, ' ')}
                     </span>
@@ -142,7 +142,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                   </div>
 
                   <span
-                    className={`font-bold text-xs uppercase tracking-wider ${
+                    className={`font-bold text-xs uppercase tracking-wider shrink-0 ${
                       isResolved
                         ? 'text-emerald-800'
                         : isDismissed
@@ -158,7 +158,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                   <div className="text-xs font-bold text-[#78716C] uppercase tracking-wider">
                     Verbatim Evidence Quote
                   </div>
-                  <div className="font-mono italic text-[#0B3D2C] text-sm">
+                  <div className="font-mono italic text-[#0B3D2C] text-sm break-words">
                     "{flag.evidence}"
                   </div>
                 </div>
@@ -170,7 +170,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                     <div className="text-xs font-bold text-[#0B3D2C] uppercase tracking-wider">
                       Suggested Modification
                     </div>
-                    <div className="font-medium text-[#0B3D2C]">
+                    <div className="font-medium text-[#0B3D2C] break-words">
                       "{flag.suggestion}"
                     </div>
                   </div>
@@ -186,7 +186,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                         setReasons({ ...reasons, [flag.id]: e.target.value });
                         setValidationError(null);
                       }}
-                      className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+                      className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
                     />
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -194,7 +194,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                         <button
                           type="button"
                           onClick={() => handleAction(flag, 'ACCEPT', flag.suggestion!)}
-                          className="px-3.5 py-1.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors"
+                          className="min-h-[44px] w-full sm:w-auto px-4 py-2 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors"
                         >
                           Accept Suggestion
                         </button>
@@ -203,7 +203,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAction(flag, 'DISMISS')}
-                        className="px-3.5 py-1.5 bg-red-50 hover:bg-red-100 text-[#B91C1C] font-semibold text-sm transition-colors"
+                        className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 bg-red-50 hover:bg-red-100 text-[#B91C1C] font-semibold text-sm transition-colors"
                       >
                         Dismiss Flag
                       </button>
@@ -211,7 +211,7 @@ export const FlagList: React.FC<FlagListProps> = ({
                       <button
                         type="button"
                         onClick={() => handleAction(flag, 'RETAIN')}
-                        className="px-3.5 py-1.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-sm transition-colors"
+                        className="min-h-[44px] flex-1 sm:flex-none px-4 py-2 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] font-semibold text-sm transition-colors"
                       >
                         Retain for Review
                       </button>

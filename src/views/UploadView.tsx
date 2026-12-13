@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { Upload, X } from 'lucide-react';
+import { Upload } from 'lucide-react';
 import { PRIVACY_NOTICE } from '../constants/brand';
 import { Recording } from '../types';
 import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
+import { SelectedFileCard } from '../components/upload/SelectedFileCard';
 
 interface UploadViewProps {
   reviewer: string;
@@ -13,7 +14,7 @@ interface UploadViewProps {
   onNotify?: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
 }
 
-const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024; // 25 MB
+const MAX_FILE_SIZE_BYTES = 25 * 1024 * 1024;
 const SUPPORTED_EXTENSIONS = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.opus', '.webm'];
 
 export const UploadView: React.FC<UploadViewProps> = ({
@@ -53,8 +54,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
     try {
       const buffer = await file.arrayBuffer();
       const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
-      const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+      const hashHex = Array.from(new Uint8Array(hashBuffer)).map((b) => b.toString(16).padStart(2, '0')).join('');
       setComputedSha(hashHex);
       return hashHex;
     } catch {
@@ -77,31 +77,9 @@ export const UploadView: React.FC<UploadViewProps> = ({
     calculateSha256(file);
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) handleFile(file);
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(true);
-  };
-
-  const handleDragLeave = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) handleFile(file);
-  };
-
   const handleUploadAndValidate = async () => {
     if (!reviewer.trim()) {
-      setErrorMessage('Reviewer Name is mandatory in the left panel before uploading.');
+      setErrorMessage('Reviewer Name is mandatory before uploading.');
       return;
     }
     if (!selectedFile) {
@@ -124,10 +102,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
 
       AppStorage.setRecording(session as any);
       onRecordingChange(session as any);
-
-      if (onNotify) {
-        onNotify(`Successfully uploaded ${session.filename} (SHA256 verified).`, 'success');
-      }
+      if (onNotify) onNotify(`Successfully uploaded ${session.filename} (SHA256 verified).`, 'success');
 
       setTimeout(() => {
         setIsUploading(false);
@@ -142,7 +117,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
 
   const handleLoadDemo = async () => {
     if (!reviewer.trim()) {
-      setErrorMessage('Please enter your Reviewer Name in the left panel first.');
+      setErrorMessage('Please enter your Reviewer Name in the navigation menu first.');
       return;
     }
     setIsUploading(true);
@@ -151,9 +126,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
       const session = await ApiClient.loadDemo(reviewer.trim());
       AppStorage.setRecording(session as any);
       onRecordingChange(session as any);
-      if (onNotify) {
-        onNotify('Loaded demo courtroom recording (CR 123/2026).', 'success');
-      }
+      if (onNotify) onNotify('Loaded demo courtroom recording (CR 123/2026).', 'success');
       setIsUploading(false);
       onNavigateToTranscribe();
     } catch (err: any) {
@@ -178,9 +151,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-[#0B3D2C]">
-          Audio Ingestion &amp; Integrity Validation
-        </h2>
+        <h2 className="text-2xl font-bold text-[#0B3D2C]">Audio Ingestion &amp; Integrity Validation</h2>
         <p className="text-base text-[#57534E] mt-1 leading-relaxed">
           Ingest courtroom audio with SHA-256 cryptographic verification and statutory confidentiality controls.
         </p>
@@ -192,10 +163,21 @@ export const UploadView: React.FC<UploadViewProps> = ({
             Select Court Hearing Audio File
           </label>
           <div
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-            className={`border-2 border-dashed p-8 text-center transition-colors ${
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              e.preventDefault();
+              setIsDragOver(false);
+            }}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragOver(false);
+              const file = e.dataTransfer.files?.[0];
+              if (file) handleFile(file);
+            }}
+            className={`border-2 border-dashed p-6 sm:p-8 text-center transition-colors ${
               isDragOver
                 ? 'border-[#0B3D2C] bg-[#E8D9B8]/40'
                 : selectedFile
@@ -208,18 +190,18 @@ export const UploadView: React.FC<UploadViewProps> = ({
               ref={fileInputRef}
               id="hearing-file-input"
               accept=".mp3,.wav,.m4a,.aac,.ogg,.opus,.webm"
-              onChange={handleFileChange}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFile(file);
+              }}
               className="hidden"
             />
-            <label
-              htmlFor="hearing-file-input"
-              className="flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none"
-            >
+            <label htmlFor="hearing-file-input" className="flex flex-col items-center justify-center gap-1.5 cursor-pointer select-none">
               <Upload className="w-6 h-6 text-[#0B3D2C]" />
-              <span className="font-bold text-base text-[#0B3D2C]">
+              <span className="font-bold text-base text-[#0B3D2C] break-all">
                 {selectedFile ? selectedFile.name : 'Click to browse files or drag audio here'}
               </span>
-              <span className="text-base text-[#78716C]">
+              <span className="text-sm sm:text-base text-[#78716C]">
                 Accepted formats: WAV, MP3, M4A, AAC, OGG, OPUS, WEBM (Maximum 25MB)
               </span>
             </label>
@@ -227,79 +209,41 @@ export const UploadView: React.FC<UploadViewProps> = ({
         </div>
 
         {selectedFile && (
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="text-base font-bold text-[#0B3D2C]">
-                File Metadata &amp; Integrity Check
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedFile(null);
-                  setComputedSha(null);
-                }}
-                className="p-1 text-[#78716C] hover:text-[#B91C1C]"
-                aria-label="Remove selected file"
-                title="Remove selected file"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-base pt-1">
-              <div>
-                <span className="text-xs text-[#78716C] uppercase font-bold block">Filename</span>
-                <span className="font-medium text-[#1F2A24] truncate block">{selectedFile.name}</span>
-              </div>
-              <div>
-                <span className="text-xs text-[#78716C] uppercase font-bold block">Size</span>
-                <span className="font-medium text-[#1F2A24]">{formatFileSize(selectedFile.size)}</span>
-              </div>
-              <div>
-                <span className="text-xs text-[#78716C] uppercase font-bold block">MIME Type</span>
-                <span className="font-medium text-[#1F2A24] font-mono text-sm">
-                  {selectedFile.type || 'audio/wav'}
-                </span>
-              </div>
-            </div>
-
-            {computedSha && (
-              <div className="text-sm font-mono text-[#57534E]">
-                <span className="truncate block">SHA-256: {computedSha}</span>
-              </div>
-            )}
-          </div>
+          <SelectedFileCard
+            file={selectedFile}
+            computedSha={computedSha}
+            formatFileSize={formatFileSize}
+            onRemove={() => {
+              setSelectedFile(null);
+              setComputedSha(null);
+            }}
+          />
         )}
 
         {isUploading && (
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-base font-semibold text-[#0B3D2C]">
               <span>Ingesting and calculating cryptographic hash...</span>
-              <span>{uploadProgress}%</span>
+              <span className="tabular-nums">{uploadProgress}%</span>
             </div>
             <div className="w-full bg-[#E8D9B8] h-2 overflow-hidden">
-              <div
-                className="bg-[#0B3D2C] h-full transition-all duration-300"
-                style={{ width: `${uploadProgress}%` }}
-              />
+              <div className="bg-[#0B3D2C] h-full transition-all duration-300" style={{ width: `${uploadProgress}%` }} />
             </div>
           </div>
         )}
 
         <div className="text-base text-[#1F2A24] leading-relaxed">
-          <div className="font-bold text-[#0B3D2C] mb-1">
-            Judicial Data Protection &amp; Safeguards
-          </div>
+          <div className="font-bold text-[#0B3D2C] mb-1">Judicial Data Protection &amp; Safeguards</div>
           <p>{PRIVACY_NOTICE}</p>
         </div>
 
         <div className="pt-1">
-          <label className="flex items-start gap-3 cursor-pointer select-none">
+          <label className="flex items-start gap-3 cursor-pointer select-none min-h-[44px] py-1">
             <input
               type="checkbox"
               checked={attested}
               onChange={(e) => setAttested(e.target.checked)}
-              className="mt-1 w-4 h-4 text-[#0B3D2C] focus:ring-[#C9A86A] border-[#C9A86A]"
+              className="mt-1 w-5 h-5 shrink-0 text-[#0B3D2C] focus:ring-[#C9A86A] border-[#C9A86A]"
             />
             <span className="text-base font-bold text-[#0B3D2C] leading-snug">
               I confirm this recording is for authorised judicial transcription demonstration and conforms with procedural integrity.
@@ -313,7 +257,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
             <button
               type="button"
               onClick={() => setErrorMessage(null)}
-              className="text-[#B91C1C] font-bold hover:underline shrink-0 text-sm"
+              className="min-h-[44px] px-2 text-[#B91C1C] font-bold hover:underline shrink-0 text-sm"
             >
               Dismiss
             </button>
@@ -325,7 +269,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
             type="button"
             disabled={!canUpload || isUploading}
             onClick={handleUploadAndValidate}
-            className={`w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
+            className={`min-h-[44px] w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
               canUpload && !isUploading
                 ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                 : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -337,7 +281,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
           <button
             type="button"
             onClick={handleClear}
-            className="w-full sm:w-auto px-4 py-2.5 font-semibold text-sm text-[#1F2A24] bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] transition-colors"
+            className="min-h-[44px] w-full sm:w-auto px-4 py-2.5 font-semibold text-sm text-[#1F2A24] bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] transition-colors"
           >
             Clear Selection
           </button>
@@ -348,7 +292,7 @@ export const UploadView: React.FC<UploadViewProps> = ({
                 type="button"
                 disabled={isUploading}
                 onClick={handleLoadDemo}
-                className="w-full sm:w-auto px-5 py-2.5 font-bold text-sm bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
+                className="min-h-[44px] w-full sm:w-auto px-5 py-2.5 font-bold text-sm bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
               >
                 Load Demo
               </button>

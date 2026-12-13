@@ -5,6 +5,7 @@ import { SessionRepo } from '../db/repositories/sessionRepo';
 import { SegmentRepo } from '../db/repositories/segmentRepo';
 import { AuditRepo } from '../db/repositories/auditRepo';
 import { AudioService } from './audioService';
+import { sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
 
 export class SessionService {
   static createSession(data: {
@@ -17,20 +18,24 @@ export class SessionService {
     syntheticAttestation: boolean;
     captureSource?: 'upload' | 'live';
   }): RecordingSession {
-    if (!data.uploadedBy || !data.uploadedBy.trim()) {
+    const uploadedBy = sanitizeSingleLine(data.uploadedBy, 120);
+    if (!uploadedBy) {
       throw new Error('Reviewer name is required to initialize a recording session.');
     }
     if (!data.syntheticAttestation) {
       throw new Error('Synthetic attestation is strictly required for hackathon court demonstration.');
     }
 
+    const safeFilename = sanitizeSingleLine(data.filename, 180) || 'proceeding.wav';
+    const safeStoredPath = sanitizeSingleLine(data.storedPath, 400);
+
     const session = SessionRepo.create({
-      filename: data.filename,
-      stored_path: data.storedPath,
-      sha256: data.sha256,
+      filename: safeFilename,
+      stored_path: safeStoredPath,
+      sha256: sanitizeSingleLine(data.sha256, 64),
       size_bytes: data.sizeBytes,
       duration_sec: data.durationSec,
-      uploaded_by: data.uploadedBy.trim(),
+      uploaded_by: uploadedBy,
       synthetic_attestation: true,
       transcription_source: null,
       transcription_model: null,
@@ -41,7 +46,7 @@ export class SessionService {
 
     AuditRepo.logEvent({
       recording_id: session.id,
-      actor: data.uploadedBy.trim(),
+      actor: uploadedBy,
       action: 'SESSION_CREATED',
       details: `Created session for ${session.filename} (SHA256: ${session.sha256.slice(0, 12)}...)`,
       timestamp: new Date().toISOString(),
@@ -63,14 +68,14 @@ export class SessionService {
     file?: Express.Multer.File;
     liveEngine?: 'meta' | 'demo';
   }): { session: RecordingSession; transcript: Transcript } {
-    if (!data.reviewer || !data.reviewer.trim()) {
+    const reviewer = sanitizeSingleLine(data.reviewer, 120);
+    if (!reviewer) {
       throw new Error('Reviewer name is required to save a live recording session.');
     }
     if (!Array.isArray(data.turns) || data.turns.length === 0) {
       throw new Error('Cannot save live session without any recorded transcript turns.');
     }
 
-    const reviewer = data.reviewer.trim();
     const isMeta = data.liveEngine === 'meta';
     let filename = `live_court_session_${new Date().toISOString().slice(0, 10)}.webm`;
     let storedPath = '';
@@ -107,18 +112,22 @@ export class SessionService {
       created_at: new Date().toISOString(),
     });
 
-    const segmentsToInsert: Omit<TranscriptSegment, 'id'>[] = data.turns.map((t, i) => ({
-      recording_id: session.id,
-      idx: typeof t.turn_idx === 'number' ? t.turn_idx : i,
-      speaker: t.speaker || `Speaker ${String.fromCharCode(65 + (i % 8))}`,
-      speaker_label: t.speaker || `Speaker ${String.fromCharCode(65 + (i % 8))}`,
-      start_sec: Number(t.start_s) || 0,
-      end_sec: Number(t.end_s) || Math.max(Number(t.start_s) || 0, 0.5),
-      text_original: (t.text || '').trim(),
-      text_current: (t.text || '').trim(),
-      confidence: null,
-      language: detectSegmentLanguage(t.text || ''),
-    }));
+    const segmentsToInsert: Omit<TranscriptSegment, 'id'>[] = data.turns.map((t, i) => {
+      const cleanSpeaker = sanitizeSingleLine(t.speaker, 80) || `Speaker ${String.fromCharCode(65 + (i % 8))}`;
+      const cleanText = sanitizeText(t.text, 4000);
+      return {
+        recording_id: session.id,
+        idx: typeof t.turn_idx === 'number' ? t.turn_idx : i,
+        speaker: cleanSpeaker,
+        speaker_label: cleanSpeaker,
+        start_sec: Number(t.start_s) || 0,
+        end_sec: Number(t.end_s) || Math.max(Number(t.start_s) || 0, 0.5),
+        text_original: cleanText,
+        text_current: cleanText,
+        confidence: null,
+        language: detectSegmentLanguage(cleanText),
+      };
+    });
 
     const inserted = SegmentRepo.bulkInsert(segmentsToInsert);
 

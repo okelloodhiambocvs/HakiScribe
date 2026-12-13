@@ -1,83 +1,99 @@
-# HakiScribe-AI — Clarity in Every Proceeding
+# HakiScribe-AI - Clarity in Every Proceeding
 
-Human-in-the-loop court transcription for Kenyan courts. Built for the **Meta Global Hackathon**, rewritten as a high-performance **React + TypeScript + Vite + Tailwind CSS** application.
+Human-in-the-loop court transcription for Kenyan courts. Built as a full-stack **React 19 + TypeScript + Vite + Express + SQLite** judicial review platform powered by **Meta Muse Voice, Spark, and Wonder** with native support for **English, Kiswahili, and Kenyan Sheng code-switching**.
 
 > **RULE: AI proposes. HUMAN REVIEWS.** Nothing here is official. Every AI output is a draft.
 >
-> **SYNTHETIC DATA ONLY.** Every case, name, script, and document in this app is fictional. No real litigants, no real court audio.
+> **SYNTHETIC DATA ONLY.** Every demonstration case, name, script, and document in this repository is fictional. No real litigants, no real court audio.
 
 ---
 
 ## The Problem
 
-Justice delayed is justice denied — and in Kenyan courts, delay often starts with the transcript. A single hearing can cost **4–6 hours of manual transcription** before the record even exists, while appellants wait **months** for the records they need to move an appeal forward. For short custodial sentences, that wait can shrink what a successful appeal is worth. Across **360+ Kenyan courts**, judicial officers and registry staff repeat this slow manual work every day.
+In Kenyan courts, transcript delays often begin long before judgment. A single hearing can cost **4-6 hours of manual transcription** before a usable record exists, delaying proceedings and appellate records across **360+ Kenyan courts**.
 
-HakiScribe attacks the bottleneck, not the judgment: the AI drafts the transcript, and a human reviewer checks, corrects, and owns every word — with every change recorded and audited. English, Kiswahili, and code-switching are preserved exactly as spoken; the tool never translates, paraphrases, adds words, or makes judicial decisions.
+HakiScribe-AI addresses the transcription bottleneck without touching judicial discretion: AI drafts verbatim speaker turns, a human reviewer inspects audio passage by passage, resolves quote-verified flags, attributes verified courtroom participants, and exports a watermarked draft DOCX with a complete audit ledger. English, Kiswahili, and Sheng code-switching are preserved verbatim as spoken without unsolicited translation or paraphrasing.
 
 ---
 
-## Six Capabilities Built in React
+## Core Capabilities
 
-1. **Step 1: Upload and Validation**
-   - File format validation (MP3, WAV, M4A, AAC, OGG, OPUS, WEBM)
+1. **Audio Ingestion & Integrity Validation**
+   - File format validation (`MP3`, `WAV`, `M4A`, `AAC`, `OGG`, `OPUS`, `WEBM`)
    - 25MB threshold check and cryptographic SHA-256 fingerprinting
-   - Synthetic demo attestation checkbox & privacy notice
-   - One-click synthetic demo loader (`Case CR 123/2026`)
-2. **Step 2: Transcribe with Diarization**
-   - Speaker turn segmentation with accurate timestamps (`[MM:SS – MM:SS]`)
-   - Speaker turns filtering by role/speaker label
-   - Real-time search across verbatim transcripts
-   - Low confidence filter (<0.75) and audio playback preview
-   - Content-free deletion audit log with typed `DELETE` confirmation
-3. **Step 3: Human Review Desk**
-   - AI Review flags generated with quoted evidence (dropping hallucinated flags)
-   - Jump-to-audio passage preview with start/end segment bounds
-   - Side-by-side original AI text (immutable) vs. current editable text
-   - Unified diff visualizer for text modifications
-   - Mandatory reason required for every text edit and flag resolution
-   - Flag actions: Accept Suggestion, Dismiss, Retain as Uncertain
-   - Locked court taxonomy speaker assignment (Magistrate, Prosecutor, Advocate, Accused, Witness, etc.)
-   - Full auditable history trail per segment
-4. **Step 4: Watermarked Document Export**
-   - Generates official watermarked Word draft documents (`.docx`)
-   - Diagonal watermark: `DRAFT - NOT CERTIFIED`
-   - Header banner: `DRAFT — NOT A CERTIFIED RECORD`
-   - Complete human corrections log and unresolved issues table
-   - **Appendix D**: Plain-language orientation summaries in English and Kiswahili
-   - **Appendix E**: Comprehensive accuracy and audit metrics
-5. **Live Transcription Capture**
-   - Consented 24kHz audio capture workflow
-   - Real-time streaming speaker turns with partial transcription preview
-   - Batch pass finalisation converting live capture to official diarized segments
-   - Seamless handoff to the Review Desk
-6. **Evaluation & Governance**
-   - Objective WER (Word Error Rate) and CER (Character Error Rate) calculations
-   - Speaker attribution overlap percentage
-   - Traceability completeness rate (100% audited edits)
-   - API activity ledger and system health checks
+   - Consented / synthetic audio attestation checkbox and privacy notice
+   - Built-in synthetic demo loader (`Case CR 123/2026`)
+2. **Verbatim Multilingual Transcription & Diarization**
+   - Meta `muse-voice-transcribe-1.0` integration with English, Kiswahili, and Sheng keyword/code-switch preservation
+   - Speaker turn segmentation with `[MM:SS - MM:SS]` timestamps and automatic language tag detection (`en`, `sw`, `sheng`, `en-sw`, `sw-en`, `en-sheng`, `sw-sheng`, `en-sw-sheng`)
+   - Speaker filtering, full-text search, low-confidence filtering (`< 0.75`), and Kenyan court glossary annotations
+   - Content-free deletion audit logging with typed `DELETE` confirmation
+3. **Human Review Desk (Mobile & Desktop Ready)**
+   - Meta Spark (`muse-spark-review-1.0`) quote-verified review flags (automatically rejects suggestions lacking verbatim evidence quotes)
+   - Jump-to-audio segment playback with playback speed controls (`0.75x - 1.5x`)
+   - Dual-pane immutable original text vs. editable current text with live audit diff
+   - Mandatory reason enforcement on every edit and flag decision (`ACCEPT`, `DISMISS`, `RETAIN`)
+   - Proceeding participant registry with explicit identity verification and speaker-to-participant mapping
+   - Responsive mobile pane switcher (`Segments` / `Desk`) and `Prev` / `Next` segment stepper
+4. **Watermarked Draft Document Export**
+   - Server-side and client-side native `.docx` generation stamped `DRAFT - NOT A CERTIFIED RECORD`
+   - Complete human corrections audit ledger and Appendix C unresolved flags table
+   - **Appendix D**: Bilingual plain-language orientation summary (English & Kiswahili) powered by Meta Wonder
+   - **Appendix E**: Word Error Rate (WER), Character Error Rate (CER), speaker attribution, and traceability completeness metrics
+5. **Real-Time Live Microphone Capture**
+   - WebSocket (`24kHz` PCM) live courtroom microphone capture with partial turn streaming
+   - Finalize pass converting live recording into full diarized transcript segments for human review
+6. **Multilingual Diagnostic Suite & Governance**
+   - Built-in English, Kiswahili, Sheng, and Trilingual Code-Switch test scenarios plus custom simulation runner (`/api/v1/audit/diagnostics`)
+   - End-to-end verification of language tags, glossary phrase matches, quote-verified flags, bilingual orientation summaries, and tabular WER/CER metrics
+   - Content-free audit ledger, HMAC Bearer authentication, strict path confinement, input sanitization, and rate-limited endpoints
 
 ---
 
 ## Technical Stack
 
-- **Framework**: React 19 + TypeScript + Vite
-- **Styling**: Tailwind CSS with custom HakiScribe brand theme
-- **Document Generation**: `docx` library for native `.docx` watermarked output
-- **Icons**: Lucide React
-- **Storage**: Browser-isolated local persistence with full audit ledger
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS, Lucide React
+- **Backend**: Node.js, Express, `ws` WebSocket server, `better-sqlite3`
+- **AI & Multilingual Engine**: Meta Muse Voice / Spark / Wonder REST API (`META_API_KEY`, `META_API_BASE_URL`) with deterministic fallback and Kenyan English/Kiswahili/Sheng glossary
+- **Document Export**: `docx` native Word generator
+- **Security**: HMAC-SHA256 Bearer session tokens, input purification (`server/utils/sanitize.ts`), `resolve` path confinement, strict origin validation, HTTP security headers, and parameterized SQLite queries
 
 ---
 
-## Quick Start
+## Environment Configuration
+
+Copy `.env.example` to `.env` and configure your Meta API credentials if using live inference:
+
+```bash
+cp .env.example .env
+```
+
+Key variables:
+- `META_API_KEY` (or `MODEL_API_KEY`) - Meta API credential (`MOCK` mode activates automatically when omitted)
+- `META_API_BASE` - Meta API base URL (default `https://api.meta.ai/v1`)
+- `META_REALTIME_WS` - Real-time ASR WebSocket endpoint
+- `META_VOICE_MODEL`, `META_SPARK_MODEL`, `META_WONDER_MODEL` - Override model identifiers if needed
+- `AUTH_SESSION_SECRET` - HMAC secret for signing reviewer session tokens
+- `AUTH_REVIEWER_PASSCODE` - Optional institutional passcode gate for reviewer sign-in
+- `PORT` - Server port (default `3000`)
+
+---
+
+## Quick Start & Testing
 
 ```bash
 npm install
 npm run dev
 ```
 
-Dev server runs on `http://0.0.0.0:3000`.
+The server and client run together on `http://localhost:3000`.
 
-To build for production:
+Verify all unit, integration, diagnostic, and security tests:
+```bash
+npm test
+```
+
+Build for production:
 ```bash
 npm run build
 ```

@@ -1,9 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play } from 'lucide-react';
-import { CourtParticipant, Recording, Segment, SpeakerRoleMapping } from '../../types';
+import { AlertTriangle, Languages, Play, ShieldAlert } from 'lucide-react';
+import { CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping } from '../../types';
 import { resolveSegmentSpeaker } from '../../../shared/participants';
 import { extractKenyanGlossaryMatches, formatLanguageLabel, detectSegmentLanguage } from '../../../shared/language';
 import { ApiClient } from '../../services/apiClient';
+import {
+  getSegmentWarningBadges,
+  SegmentWarningBadge,
+  tokenizeTranscriptHighlights,
+} from '../../utils/transcriptHighlights';
+
+interface SegmentAudioHandlers {
+  onLoadedMetadata?: () => void;
+  onTimeUpdate?: () => void;
+  onPlay?: () => void;
+  onPause?: () => void;
+  onEnded?: () => void;
+  onRateChange?: () => void;
+}
 
 interface SegmentWorkspaceProps {
   segment: Segment;
@@ -11,8 +25,15 @@ interface SegmentWorkspaceProps {
   hasReviewer: boolean;
   speakerRoles: SpeakerRoleMapping[];
   participants: CourtParticipant[];
+  flags?: Flag[];
   onSaveEdit: (newText: string, reason: string) => void;
   onNotify?: (message: string, type?: 'success' | 'error' | 'warning' | 'info') => void;
+  externalAudioRef?: React.RefObject<HTMLAudioElement | null>;
+  playbackRate?: number;
+  onRateChange?: (rate: number) => void;
+  onJumpToPassage?: () => void;
+  audioHandlers?: SegmentAudioHandlers;
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const PRESET_REASONS = [
@@ -29,14 +50,23 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
   hasReviewer,
   speakerRoles,
   participants,
+  flags = [],
   onSaveEdit,
   onNotify,
+  externalAudioRef,
+  playbackRate: controlledRate,
+  onRateChange,
+  onJumpToPassage,
+  audioHandlers,
+  onDirtyChange,
 }) => {
   const [editText, setEditText] = useState(segment.text_current);
   const [editReason, setEditReason] = useState('');
-  const [playbackRate, setPlaybackRate] = useState<number>(1.0);
+  const [internalRate, setInternalRate] = useState<number>(1.0);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const internalAudioRef = useRef<HTMLAudioElement | null>(null);
+  const audioRef = externalAudioRef || internalAudioRef;
+  const playbackRate = controlledRate ?? internalRate;
 
   useEffect(() => {
     setEditText(segment.text_current);
@@ -44,14 +74,26 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
     setValidationError(null);
   }, [segment.id, segment.text_current]);
 
+  useEffect(() => {
+    onDirtyChange?.(editText !== segment.text_current);
+  }, [editText, segment.text_current, onDirtyChange]);
+
   const handleRateChange = (rate: number) => {
-    setPlaybackRate(rate);
-    if (audioRef.current) {
-      audioRef.current.playbackRate = rate;
+    if (onRateChange) {
+      onRateChange(rate);
+    } else {
+      setInternalRate(rate);
+      if (audioRef.current) {
+        audioRef.current.playbackRate = rate;
+      }
     }
   };
 
   const handleJumpToPassage = () => {
+    if (onJumpToPassage) {
+      onJumpToPassage();
+      return;
+    }
     if (audioRef.current) {
       audioRef.current.currentTime = segment.start_sec;
       audioRef.current.play().catch(() => {});
@@ -91,11 +133,32 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
     : detectSegmentLanguage(segment.text_current);
   const glossaryMatches = extractKenyanGlossaryMatches(segment.text_current);
 
+  const unclearEvidences = flags
+    .filter((f) => f.segment_id === segment.id && f.flag_type === 'UNCLEAR_PASSAGE')
+    .map((f) => f.evidence);
+
+  const originalHighlightSpans = tokenizeTranscriptHighlights(segment.text_original, {
+    confidence: segment.confidence,
+    unclearEvidences,
+  });
+
+  const warningBadges = getSegmentWarningBadges({
+    segment,
+    flags,
+    speakerIdentified: resolved.identified,
+  });
+
+  const badgeToneClasses: Record<SegmentWarningBadge['tone'], string> = {
+    danger: 'bg-red-50 text-[#991B1B] border-red-300',
+    warning: 'bg-amber-50 text-[#92400E] border-amber-300',
+    info: 'bg-emerald-50 text-[#0B3D2C] border-emerald-300',
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 min-w-0">
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <span className="font-bold text-lg text-[#0B3D2C]">
               Segment #{segment.idx} - Audio Passage Review
             </span>
@@ -107,9 +170,9 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
               onClick={handleJumpToPassage}
               aria-label={`Play from ${segment.start_sec.toFixed(1)}s`}
               title={`Jump to ${segment.start_sec.toFixed(1)}s`}
-              className="p-1.5 bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-[#E8D9B8]/70 hover:bg-[#E8D9B8] text-[#0B3D2C] transition-colors"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-4 h-4" />
             </button>
             <span className="text-xs font-mono tabular-nums text-[#78716C]">
               {segment.start_sec.toFixed(1)}s - {segment.end_sec.toFixed(1)}s
@@ -130,22 +193,46 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
           </span>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3">
+        {warningBadges.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-1.5 pt-0.5"
+            aria-label="Passage verification warning badges"
+          >
+            {warningBadges.map((badge) => (
+              <span
+                key={badge.id}
+                className={`inline-flex items-center gap-1.5 border px-2 py-1 text-[11px] font-bold uppercase tracking-wider ${badgeToneClasses[badge.tone]}`}
+              >
+                {badge.tone === 'danger' ? (
+                  <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                ) : badge.id === 'sheng_code_switch' || badge.id === 'kiswahili_mix' ? (
+                  <Languages className="w-3.5 h-3.5 shrink-0" />
+                ) : (
+                  <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
+                )}
+                <span>{badge.label}</span>
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
           <audio
             ref={audioRef}
             controls
-            className="w-full sm:flex-1 h-9"
+            className="w-full sm:flex-1 h-11"
             src={ApiClient.getAudioStreamUrl(recording)}
+            {...audioHandlers}
           />
 
-          <div className="flex items-center gap-1 text-xs font-bold text-[#78716C]">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#78716C]">
             <span className="px-1 text-[#0B3D2C]">Speed:</span>
             {[0.75, 1.0, 1.25, 1.5].map((rate) => (
               <button
                 key={rate}
                 type="button"
                 onClick={() => handleRateChange(rate)}
-                className={`px-2 py-1 transition-colors ${
+                className={`min-h-[44px] min-w-[44px] px-2.5 py-1 transition-colors tabular-nums ${
                   playbackRate === rate
                     ? 'bg-[#0B3D2C] text-white'
                     : 'bg-[#E8D9B8]/50 hover:bg-[#E8D9B8] text-[#1F2A24]'
@@ -159,7 +246,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-[#0B3D2C]">
             Dual-Pane Transcript Verification Desk
           </h3>
@@ -171,20 +258,68 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <label className="flex items-center justify-between font-bold text-[#78716C] uppercase text-xs">
               <span>Initial Transcript (Immutable)</span>
               <span className="text-xs font-mono text-[#78716C]">Read-only</span>
             </label>
-            <div className="py-2 text-stone-700 italic min-h-[84px] text-base leading-relaxed select-text font-serif">
-              "{segment.text_original}"
+            <div className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-stone-800 min-h-[104px] text-base leading-relaxed select-text font-serif break-words">
+              "
+              {originalHighlightSpans.map((span, idx) => {
+                if (span.kind === 'low_confidence') {
+                  return (
+                    <mark
+                      key={idx}
+                      title={span.title}
+                      className="bg-red-100 text-red-950 border-b-2 border-red-600 px-0.5 font-semibold"
+                    >
+                      {span.text}
+                    </mark>
+                  );
+                }
+                if (span.kind === 'sheng') {
+                  return (
+                    <mark
+                      key={idx}
+                      title={span.title}
+                      className="bg-amber-100 text-amber-950 border-b-2 border-amber-600 px-0.5 font-semibold"
+                    >
+                      {span.text}
+                    </mark>
+                  );
+                }
+                if (span.kind === 'kiswahili') {
+                  return (
+                    <span
+                      key={idx}
+                      title={span.title}
+                      className="bg-emerald-50 text-[#0B3D2C] border-b border-emerald-700/60 px-0.5 font-medium"
+                    >
+                      {span.text}
+                    </span>
+                  );
+                }
+                return <span key={idx}>{span.text}</span>;
+              })}
+              "
             </div>
-            <p className="text-xs text-[#78716C]">
-              Locked into the immutable audit ledger. Preserved for appeals and verification.
-            </p>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#57534E] pt-0.5">
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 bg-red-200 border border-red-600 inline-block" />
+                Low-confidence / unclear
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 bg-amber-200 border border-amber-600 inline-block" />
+                Sheng code-switch
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <span className="w-2.5 h-2.5 bg-emerald-100 border border-emerald-700 inline-block" />
+                Kiswahili legal term
+              </span>
+            </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="space-y-1.5 min-w-0">
             <label className="flex items-center justify-between font-bold text-[#0B3D2C] uppercase text-xs">
               <span>Current Verified Record (Editable)</span>
               {isDirty && (
@@ -199,7 +334,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
               }}
               disabled={!hasReviewer}
               rows={4}
-              className="w-full p-3 bg-white border border-[#C9A86A] text-[#1F2A24] text-base leading-relaxed focus:ring-1 focus:ring-[#0B3D2C] focus:outline-none resize-none font-sans"
+              className="w-full p-3 bg-white border border-[#C9A86A] text-[#1F2A24] text-base leading-relaxed focus:ring-1 focus:ring-[#0B3D2C] focus:outline-none resize-y font-sans"
               placeholder="Edit transcript text..."
               aria-label="Verified transcript text"
             />
@@ -225,7 +360,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         )}
 
         {isModifiedFromOriginal && (
-          <div className="text-sm font-mono space-y-1">
+          <div className="text-sm font-mono space-y-1 break-words">
             <span className="text-[#78716C] block font-bold text-xs uppercase tracking-wider">
               Audit Diff: Original vs Current Record
             </span>
@@ -245,7 +380,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         )}
 
         <div className="pt-1 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="block text-sm font-bold text-[#0B3D2C]">
               Mandatory Edit Reason <span className="text-[#B91C1C]">*</span>
             </label>
@@ -262,7 +397,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
                   setEditReason(preset);
                   setValidationError(null);
                 }}
-                className={`text-xs px-2.5 py-1 transition-colors ${
+                className={`min-h-[44px] text-xs px-3 py-1.5 text-left transition-colors ${
                   editReason === preset
                     ? 'bg-[#0B3D2C] text-[#FAF7F0] font-semibold'
                     : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#1F2A24]'
@@ -283,13 +418,13 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
                 setValidationError(null);
               }}
               disabled={!hasReviewer}
-              className="grow px-3 py-2 text-sm bg-white border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+              className="grow min-h-[44px] px-3 py-2 text-sm bg-white border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
             />
             <button
               type="button"
               onClick={handleSave}
               disabled={!hasReviewer || !editReason.trim() || !isDirty}
-              className={`px-5 py-2 font-bold text-sm transition-colors whitespace-nowrap ${
+              className={`min-h-[44px] w-full sm:w-auto px-5 py-2 font-bold text-sm transition-colors whitespace-nowrap ${
                 hasReviewer && editReason.trim() && isDirty
                   ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                   : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -301,7 +436,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
 
           {!hasReviewer && (
             <p className="text-sm text-[#B45309] font-medium">
-              Enter your reviewer name in the left panel to unlock transcript editing.
+              Enter your reviewer name in the menu or sidebar to unlock transcript editing.
             </p>
           )}
         </div>

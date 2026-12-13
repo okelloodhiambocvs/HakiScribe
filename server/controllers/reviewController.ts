@@ -1,14 +1,22 @@
-﻿import { Request, Response } from 'express';
+import { Request, Response } from 'express';
 import { ReviewService } from '../services/reviewService';
 import { ParticipantService } from '../services/participantService';
 import { AIReviewResult, ApiResponse, CourtParticipant, ReviewFlag, SpeakerRoleMapping } from '../../shared/types';
+import { TAXONOMY_ROLES } from '../../shared/taxonomy';
 import { parseIdParam } from '../utils/params';
+import { sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
+
+const VALID_DECISIONS = new Set(['ACCEPT', 'DISMISS', 'RETAIN']);
 
 export class ReviewController {
   static async triggerReview(req: Request, res: Response<ApiResponse<AIReviewResult>>): Promise<void> {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const forceMock = req.body.forceMock === true || req.body.forceMock === 'true';
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const forceMock = req.body?.forceMock === true || req.body?.forceMock === 'true';
 
       const result = await ReviewService.triggerAiReview(recordingId, forceMock);
       res.json({ success: true, data: result });
@@ -19,6 +27,10 @@ export class ReviewController {
 
   static getFlags(req: Request, res: Response<ApiResponse<ReviewFlag[]>>): void {
     const recordingId = parseIdParam(req.params.id);
+    if (recordingId <= 0) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+      return;
+    }
     const flags = ReviewService.getFlags(recordingId);
     res.json({ success: true, data: flags });
   }
@@ -26,9 +38,29 @@ export class ReviewController {
   static decideFlag(req: Request, res: Response<ApiResponse<any>>): void {
     try {
       const flagId = parseIdParam(req.params.flagId);
-      const { decision, reviewer, reason, replacementText } = req.body;
+      if (flagId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid flag ID.' } });
+        return;
+      }
+      const rawDecision = sanitizeSingleLine(req.body?.decision, 20).toUpperCase();
+      if (!VALID_DECISIONS.has(rawDecision)) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_DECISION', message: 'Decision must be ACCEPT, DISMISS, or RETAIN.' } });
+        return;
+      }
 
-      const result = ReviewService.decideFlag(flagId, decision, reviewer, reason, replacementText);
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reason = sanitizeText(req.body?.reason, 500);
+      const replacementText = req.body?.replacementText !== undefined
+        ? sanitizeText(req.body.replacementText, 1000)
+        : undefined;
+
+      const result = ReviewService.decideFlag(
+        flagId,
+        rawDecision as 'ACCEPT' | 'DISMISS' | 'RETAIN',
+        reviewer,
+        reason,
+        replacementText
+      );
       res.json({ success: true, data: result });
     } catch (err: any) {
       res.status(400).json({ success: false, error: { code: 'FLAG_DECISION_FAILED', message: err.message } });
@@ -38,11 +70,32 @@ export class ReviewController {
   static assignRole(req: Request, res: Response<ApiResponse<SpeakerRoleMapping>>): void {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const { speakerLabel, role, reviewer, reason, participantId, confirmed } = req.body;
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const speakerLabel = sanitizeSingleLine(req.body?.speakerLabel, 80);
+      const role = sanitizeSingleLine(req.body?.role, 40) as any;
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reason = req.body?.reason ? sanitizeText(req.body.reason, 500) : undefined;
+      const rawParticipantId = req.body?.participantId;
+      const confirmed = req.body?.confirmed === true;
+
+      if (!speakerLabel) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_INPUT', message: 'Speaker label is required.' } });
+        return;
+      }
+      if (!TAXONOMY_ROLES.includes(role)) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ROLE', message: 'Invalid courtroom role.' } });
+        return;
+      }
+
+      const parsedParticipantId =
+        rawParticipantId === null || rawParticipantId === undefined ? null : parseIdParam(rawParticipantId);
 
       const mapping = ReviewService.assignSpeakerRole(recordingId, speakerLabel, role, reviewer, reason, {
-        participantId: participantId === null || participantId === undefined ? null : Number(participantId),
-        confirmed: confirmed === true,
+        participantId: parsedParticipantId,
+        confirmed,
       });
       res.json({ success: true, data: mapping });
     } catch (err: any) {
@@ -52,6 +105,10 @@ export class ReviewController {
 
   static getRoles(req: Request, res: Response<ApiResponse<SpeakerRoleMapping[]>>): void {
     const recordingId = parseIdParam(req.params.id);
+    if (recordingId <= 0) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+      return;
+    }
     const roles = ReviewService.getSpeakerRoles(recordingId);
     res.json({ success: true, data: roles });
   }
@@ -59,7 +116,13 @@ export class ReviewController {
   static clearRole(req: Request, res: Response<ApiResponse<null>>): void {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const { speakerLabel, reviewer, reason } = req.body;
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const speakerLabel = sanitizeSingleLine(req.body?.speakerLabel, 80);
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reason = req.body?.reason ? sanitizeText(req.body.reason, 500) : undefined;
 
       ReviewService.unassignSpeakerRole(recordingId, speakerLabel, reviewer, reason);
       res.json({ success: true, data: null });
@@ -71,7 +134,17 @@ export class ReviewController {
   static registerParticipant(req: Request, res: Response<ApiResponse<CourtParticipant>>): void {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const { fullName, role, reviewer, witnessDesignation, description } = req.body;
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const fullName = sanitizeSingleLine(req.body?.fullName, 120);
+      const role = sanitizeSingleLine(req.body?.role, 40) as any;
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const witnessDesignation = req.body?.witnessDesignation
+        ? sanitizeSingleLine(req.body.witnessDesignation, 20)
+        : null;
+      const description = req.body?.description ? sanitizeSingleLine(req.body.description, 300) : null;
 
       const participant = ParticipantService.registerParticipant(
         recordingId,
@@ -89,6 +162,10 @@ export class ReviewController {
 
   static listParticipants(req: Request, res: Response<ApiResponse<CourtParticipant[]>>): void {
     const recordingId = parseIdParam(req.params.id);
+    if (recordingId <= 0) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+      return;
+    }
     const participants = ParticipantService.listParticipants(recordingId);
     res.json({ success: true, data: participants });
   }
@@ -97,7 +174,11 @@ export class ReviewController {
     try {
       const recordingId = parseIdParam(req.params.id);
       const participantId = parseIdParam(req.params.participantId);
-      const { reviewer } = req.body;
+      if (recordingId <= 0 || participantId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording or participant ID.' } });
+        return;
+      }
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
 
       const participant = ParticipantService.verifyParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: participant });
@@ -110,7 +191,11 @@ export class ReviewController {
     try {
       const recordingId = parseIdParam(req.params.id);
       const participantId = parseIdParam(req.params.participantId);
-      const { reviewer } = req.body;
+      if (recordingId <= 0 || participantId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording or participant ID.' } });
+        return;
+      }
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
 
       ParticipantService.deleteParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: null });

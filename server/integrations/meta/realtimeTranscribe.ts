@@ -1,5 +1,6 @@
 import { WebSocket } from 'ws';
-import { isMetaConfigured, META_API_CONFIG } from './metaClient';
+import { getActiveMetaApiKey, getMetaRuntimeStatus, isMetaConfigured } from './metaClient';
+import { detectSegmentLanguage } from '../../../shared/language';
 import { AuditRepo } from '../../db/repositories/auditRepo';
 
 export interface LiveTranscriptEvent {
@@ -10,6 +11,7 @@ export interface LiveTranscriptEvent {
     start_s: number;
     end_s: number;
     text: string;
+    language?: string;
   };
   partial?: string;
   message?: string;
@@ -38,34 +40,55 @@ export class RealtimeTranscribeBridge {
   private lastSpeakerByTurn = new Map<number, string>();
   private lastSpeechStartMsByTurn = new Map<number, number>();
   private usedMock = true;
+  private handshakeTimer: NodeJS.Timeout | null = null;
+  private voiceModelName = getMetaRuntimeStatus().models.voice;
 
   constructor(clientWs: WebSocket) {
     this.clientWs = clientWs;
   }
 
   public initSession(): void {
-    if (isMetaConfigured()) {
+    const runtime = getMetaRuntimeStatus();
+    this.voiceModelName = runtime.models.voice;
+
+    if (isMetaConfigured() && runtime.configValid) {
       try {
         const sessionId = `hakiscribe-live-${Date.now()}`;
         this.metaWs = new WebSocket(
-          `${META_API_CONFIG.realtimeWsUrl}?sessionId=${encodeURIComponent(sessionId)}`
+          `${runtime.realtimeWsUrl}?sessionId=${encodeURIComponent(sessionId)}`
         );
 
+        this.handshakeTimer = setTimeout(() => {
+          if (!this.handshakeAcked) {
+            this.fallbackToMockStream('Meta realtime handshake timed out; using multilingual demo stream.');
+          }
+        }, 5000);
+
         this.metaWs.on('open', () => {
-          // Authenticate INSIDE the handshake frame (header is ignored).
+          const activeKey = getActiveMetaApiKey();
           this.metaWs?.send(
             JSON.stringify({
-              authorization: { accessToken: `Bearer ${META_API_CONFIG.apiKey}` },
+              authorization: { accessToken: `Bearer ${activeKey}` },
               audioEncoding: 'PCM_24KHZ',
-              model: META_API_CONFIG.voiceModel,
+              model: runtime.models.voice,
               mode: 'DIARIZATION',
               partialMode: 'CUMULATIVE',
               emitAudioProgress: false,
-              languageBias: ['English'],
+              languageBias: ['English', 'Swahili'],
               keywords: [
                 'Mheshimiwa',
                 'mshtakiwa',
                 'dhamana',
+                'mlalamishi',
+                'ushahidi',
+                'karani',
+                'hakimu',
+                'makarao',
+                'mtaa',
+                'nduthi',
+                'kibandaski',
+                'kwa ground',
+                'mathree',
                 'Penal Code',
                 'bail',
                 'mention',
@@ -84,22 +107,22 @@ export class RealtimeTranscribeBridge {
 
         this.metaWs.on('error', (err) => {
           console.warn('Meta Realtime WebSocket error:', err);
-          this.fallbackToMockStream('Meta realtime connection error; using demo stream.');
+          this.fallbackToMockStream('Meta realtime connection error; using multilingual demo stream.');
         });
 
         this.metaWs.on('close', (code) => {
           // 1000 = clean server close after endStream; anything else mid-session
           // means the live path ended unexpectedly.
           if (!this.handshakeAcked || code !== 1000) {
-            this.fallbackToMockStream(`Meta realtime socket closed (code ${code}); using demo stream.`);
+            this.fallbackToMockStream(`Meta realtime socket closed (code ${code}); using multilingual demo stream.`);
           }
         });
       } catch (err) {
         console.warn('Failed connecting to Meta WS:', err);
-        this.fallbackToMockStream('Meta realtime unreachable; using demo stream.');
+        this.fallbackToMockStream('Meta realtime unreachable; using multilingual demo stream.');
       }
     } else {
-      this.fallbackToMockStream('No Meta API key configured; using demo stream.');
+      this.fallbackToMockStream('No Meta API key configured; using multilingual demo stream.');
     }
   }
 
@@ -119,6 +142,10 @@ export class RealtimeTranscribeBridge {
 
     // Handshake acknowledgement has NO `type` field.
     if (!parsed.type && parsed.sessionId) {
+      if (this.handshakeTimer) {
+        clearTimeout(this.handshakeTimer);
+        this.handshakeTimer = null;
+      }
       this.handshakeAcked = true;
       this.usedMock = false;
       this.sendClient({
@@ -153,6 +180,7 @@ export class RealtimeTranscribeBridge {
         const speaker = label ? `Speaker ${label}` : `Speaker ${String.fromCharCode(65 + (this.turnCount % 8))}`;
         const endS = typeof parsed.audioProcessedMs === 'number' ? parsed.audioProcessedMs / 1000 : 0;
         const startS = (this.lastSpeechStartMsByTurn.get(turnId) ?? 0) / 1000;
+        const text = parsed.transcript ?? '';
         this.sendClient({
           type: 'turn_complete',
           turn: {
@@ -160,7 +188,8 @@ export class RealtimeTranscribeBridge {
             speaker,
             start_s: startS,
             end_s: endS,
-            text: parsed.transcript ?? '',
+            text,
+            language: detectSegmentLanguage(text),
           },
         });
         this.turnCount++;
@@ -185,6 +214,10 @@ export class RealtimeTranscribeBridge {
 
   private fallbackToMockStream(reason: string): void {
     if (this.mockInterval) return; // Already in mock mode.
+    if (this.handshakeTimer) {
+      clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = null;
+    }
     this.usedMock = true;
     this.handshakeAcked = false;
     if (this.metaWs) {
@@ -202,7 +235,8 @@ export class RealtimeTranscribeBridge {
       { speaker: 'Speaker A', start_s: 0.5, end_s: 3.8, text: 'Mahakama imeanza kikao cha asubuhi.' },
       { speaker: 'Speaker B', start_s: 4.2, end_s: 8.5, text: 'Mheshimiwa, tuna kesi ya jinai namba 45 ya Nakuru.' },
       { speaker: 'Speaker C', start_s: 9.0, end_s: 13.7, text: 'The accused pleads not guilty to the charge of trespass.' },
-      { speaker: 'Speaker A', start_s: 14.1, end_s: 18.9, text: 'Mention date is set for fourteenth of January next year.' },
+      { speaker: 'Speaker D', start_s: 14.0, end_s: 18.6, text: 'Mheshimiwa, witness confirms alikuwa kwa ground karibu na kibandaski katika mtaa.' },
+      { speaker: 'Speaker A', start_s: 19.0, end_s: 23.4, text: 'Mention date is set for fourteenth of January next year.' },
     ];
 
     let step = 0;
@@ -222,6 +256,7 @@ export class RealtimeTranscribeBridge {
             start_s: turn.start_s,
             end_s: turn.end_s,
             text: turn.text,
+            language: detectSegmentLanguage(turn.text),
           },
         });
         step++;
@@ -230,6 +265,10 @@ export class RealtimeTranscribeBridge {
   }
 
   public close(): void {
+    if (this.handshakeTimer) {
+      clearTimeout(this.handshakeTimer);
+      this.handshakeTimer = null;
+    }
     if (this.mockInterval) {
       clearInterval(this.mockInterval);
       this.mockInterval = null;
@@ -250,8 +289,8 @@ export class RealtimeTranscribeBridge {
     const elapsed = Math.round((Date.now() - this.startTime) / 1000);
     AuditRepo.logApiCall({
       timestamp: new Date().toISOString(),
-      service: 'muse-voice-transcribe-1.0',
-      model: this.usedMock ? 'mock-stream' : META_API_CONFIG.voiceModel,
+      service: this.voiceModelName,
+      model: this.usedMock ? 'mock-stream' : this.voiceModelName,
       endpoint: '/asr/realtime',
       status: this.usedMock ? 'MOCK' : 'SUCCESS',
       duration_ms: elapsed * 1000,

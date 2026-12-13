@@ -1,7 +1,13 @@
 import React, { useMemo, useState } from 'react';
+import { AlertTriangle } from 'lucide-react';
 import { Correction, CourtParticipant, Flag, Segment, SpeakerRoleMapping } from '../../types';
 import { resolveSegmentSpeaker } from '../../../shared/participants';
 import { computeReviewState } from '../../../shared/reviewState';
+import {
+  getSegmentWarningBadges,
+  SegmentWarningBadge,
+  tokenizeTranscriptHighlights,
+} from '../../utils/transcriptHighlights';
 
 interface SegmentListProps {
   segments: Segment[];
@@ -21,6 +27,12 @@ const FILTER_OPTIONS: { id: ReviewFilter; label: string }[] = [
   { id: 'CLEARED', label: 'Cleared' },
   { id: 'UNIDENTIFIED', label: 'Unidentified' },
 ];
+
+const BADGE_TONE_CLASSES: Record<SegmentWarningBadge['tone'], string> = {
+  danger: 'bg-red-50 text-[#991B1B] border-red-300',
+  warning: 'bg-amber-50 text-[#92400E] border-amber-300',
+  info: 'bg-emerald-50 text-[#0B3D2C] border-emerald-300',
+};
 
 export const SegmentList: React.FC<SegmentListProps> = ({
   segments,
@@ -47,7 +59,15 @@ export const SegmentList: React.FC<SegmentListProps> = ({
           speakerIdentified: resolved.identified,
           speakerIdentityReason: resolved.identified ? null : 'Speaker identity not verified.',
         });
-        return [seg.id, { resolved, state }] as const;
+        const warningBadges = getSegmentWarningBadges({
+          segment: seg,
+          flags,
+          speakerIdentified: resolved.identified,
+        });
+        const previewSpans = tokenizeTranscriptHighlights(seg.text_current, {
+          confidence: seg.confidence,
+        });
+        return [seg.id, { resolved, state, warningBadges, previewSpans }] as const;
       })
     );
   }, [segments, flags, corrections, speakerRoles, participants]);
@@ -74,8 +94,8 @@ export const SegmentList: React.FC<SegmentListProps> = ({
   });
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-between">
+    <div className="bg-white border border-[#E8D9B8] p-4 space-y-3">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-[#0B3D2C]">
           Hearing Segments ({segments.length})
         </h3>
@@ -91,10 +111,10 @@ export const SegmentList: React.FC<SegmentListProps> = ({
               type="button"
               onClick={() => setFilter(opt.id)}
               aria-pressed={isActive}
-              className={`px-2.5 py-1 text-xs font-bold transition-colors ${
+              className={`min-h-[44px] px-3 py-1.5 text-xs font-bold transition-colors tabular-nums ${
                 isActive
                   ? 'bg-[#0B3D2C] text-white'
-                  : 'bg-[#E8D9B8]/60 text-[#57534E] hover:bg-[#E8D9B8]'
+                  : 'bg-[#FAF7F0] border border-[#E8D9B8] text-[#57534E] hover:bg-[#E8D9B8]/60'
               }`}
             >
               {opt.label} ({counts[opt.id]})
@@ -103,7 +123,7 @@ export const SegmentList: React.FC<SegmentListProps> = ({
         })}
       </div>
 
-      <div className="space-y-3 max-h-[700px] overflow-y-auto pr-1">
+      <div className="space-y-2 lg:max-h-[700px] lg:overflow-y-auto pr-1">
         {visibleSegments.length === 0 && (
           <p className="text-base text-gray-500 italic py-4 text-center">
             No passages match this filter.
@@ -114,63 +134,86 @@ export const SegmentList: React.FC<SegmentListProps> = ({
           const isSelected = seg.idx === selectedIdx;
           const isEdited = seg.text_current !== seg.text_original;
           const needsReview = entry?.state.status === 'NEEDS_REVIEW';
-          const reasons = entry?.state.reasons || [];
+          const warningBadges = entry?.warningBadges || [];
+          const previewSpans = entry?.previewSpans || [];
 
           return (
-            <div
+            <button
               key={seg.id}
+              type="button"
               onClick={() => onSelectSegment(seg.idx)}
-              className={`p-3 text-base cursor-pointer transition-colors ${
+              className={`w-full text-left min-h-[44px] p-3 text-base cursor-pointer transition-colors border ${
                 isSelected
-                  ? 'bg-[#E8D9B8]/70'
-                  : 'hover:bg-[#E8D9B8]/30'
+                  ? 'bg-[#FAF7F0] border-[#0B3D2C] border-l-4 border-l-[#C9A86A]'
+                  : 'bg-white border-[#E8D9B8]/70 hover:bg-[#FAF7F0]/70'
               }`}
             >
-              <div className="flex items-center justify-between mb-1.5 gap-2">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span
-                    className="font-bold text-sm text-[#0B3D2C] truncate"
-                    title={entry?.resolved.heading}
-                  >
-                    {entry?.resolved.heading || seg.speaker}
-                  </span>
-                </div>
-                <span className="font-mono tabular-nums text-xs text-gray-500 shrink-0">
+              <div className="flex items-center justify-between mb-1 gap-2">
+                <span
+                  className="font-bold text-sm text-[#0B3D2C] truncate"
+                  title={entry?.resolved.heading}
+                >
+                  {entry?.resolved.heading || seg.speaker}
+                </span>
+                <span className="font-mono tabular-nums text-xs text-[#78716C] shrink-0">
                   {seg.start_sec.toFixed(1)}s - {seg.end_sec.toFixed(1)}s
                 </span>
               </div>
 
-              <p className="text-base text-[#1F2A24] line-clamp-2 leading-relaxed">
-                {seg.text_current}
+              <p className="text-sm sm:text-base text-[#1F2A24] line-clamp-2 leading-relaxed">
+                {previewSpans.map((span, idx) => {
+                  if (span.kind === 'low_confidence') {
+                    return (
+                      <mark
+                        key={idx}
+                        className="bg-red-100 text-red-950 border-b border-red-600 px-0.5 font-semibold"
+                      >
+                        {span.text}
+                      </mark>
+                    );
+                  }
+                  if (span.kind === 'sheng') {
+                    return (
+                      <mark
+                        key={idx}
+                        className="bg-amber-100 text-amber-950 border-b border-amber-600 px-0.5 font-semibold"
+                      >
+                        {span.text}
+                      </mark>
+                    );
+                  }
+                  return <span key={idx}>{span.text}</span>;
+                })}
               </p>
 
-              <div className="flex items-center justify-between mt-1.5 text-xs">
+              {warningBadges.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                  {warningBadges.map((badge) => (
+                    <span
+                      key={badge.id}
+                      className={`inline-flex items-center gap-1 border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${BADGE_TONE_CLASSES[badge.tone]}`}
+                    >
+                      {badge.tone === 'danger' && <AlertTriangle className="w-3 h-3 shrink-0" />}
+                      {badge.shortLabel}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <div className="flex items-center justify-between mt-2 text-xs">
                 <div className="flex items-center gap-2 flex-wrap">
                   {needsReview ? (
-                    <span className="text-[#B91C1C] font-bold">
-                      NEEDS REVIEW
-                    </span>
+                    <span className="text-[#B91C1C] font-bold">NEEDS REVIEW</span>
                   ) : (
                     <span className="text-emerald-800 font-bold">
-                      {entry?.state.verifiedByHuman ? 'CLEARED - HUMAN VERIFIED' : 'CLEARED - NO ISSUES DETECTED'}
+                      {entry?.state.verifiedByHuman ? 'CLEARED - HUMAN VERIFIED' : 'CLEARED'}
                     </span>
                   )}
-                  {isEdited && (
-                    <span className="text-[#7C2D12] font-bold">
-                      / Edited
-                    </span>
-                  )}
+                  {isEdited && <span className="text-[#7C2D12] font-bold">/ Edited</span>}
                 </div>
-                <span className="text-gray-500 font-mono tabular-nums shrink-0">Seg #{seg.idx}</span>
+                <span className="text-[#78716C] font-mono tabular-nums shrink-0">Seg #{seg.idx}</span>
               </div>
-
-              {needsReview && reasons.length > 0 && (
-                <p className="mt-1 text-xs text-[#B91C1C] font-medium leading-snug">
-                  {reasons[0]}
-                  {reasons.length > 1 ? ` (+${reasons.length - 1} more)` : ''}
-                </p>
-              )}
-            </div>
+            </button>
           );
         })}
       </div>

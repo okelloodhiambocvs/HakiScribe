@@ -1,5 +1,6 @@
 import { db } from '../database';
 import { ApiCallLedgerEntry, AuditEvent } from '../../../shared/types';
+import { clampInt, sanitizeSingleLine, sanitizeText } from '../../utils/sanitize';
 
 export class AuditRepo {
   static logEvent(event: Omit<AuditEvent, 'id'>): AuditEvent {
@@ -8,26 +9,31 @@ export class AuditRepo {
       VALUES (?, ?, ?, ?, ?)
     `);
 
+    const safeActor = sanitizeSingleLine(event.actor, 120) || 'System';
+    const safeAction = sanitizeSingleLine(event.action, 80) || 'EVENT';
+    const safeDetails = sanitizeText(event.details, 1000);
+
     const info = stmt.run(
       event.recording_id,
-      event.actor,
-      event.action,
-      event.details,
+      safeActor,
+      safeAction,
+      safeDetails,
       event.timestamp
     );
 
-    return { ...event, id: Number(info.lastInsertRowid) };
+    return { ...event, actor: safeActor, action: safeAction, details: safeDetails, id: Number(info.lastInsertRowid) };
   }
 
   static getEvents(recordingId?: number, limit = 50): AuditEvent[] {
+    const safeLimit = clampInt(limit, 50, 1, 200);
     let query = 'SELECT * FROM audit_events';
-    const params: any[] = [];
-    if (recordingId) {
+    const params: Array<number> = [];
+    if (typeof recordingId === 'number' && Number.isInteger(recordingId) && recordingId > 0) {
       query += ' WHERE recording_id = ?';
       params.push(recordingId);
     }
     query += ' ORDER BY id DESC LIMIT ?';
-    params.push(limit);
+    params.push(safeLimit);
 
     return db.prepare(query).all(...params) as AuditEvent[];
   }
@@ -40,20 +46,21 @@ export class AuditRepo {
 
     const info = stmt.run(
       call.timestamp,
-      call.service,
-      call.model,
-      call.endpoint,
+      sanitizeSingleLine(call.service, 100),
+      sanitizeSingleLine(call.model, 100),
+      sanitizeSingleLine(call.endpoint, 200),
       call.status,
-      call.duration_ms,
-      call.note
+      clampInt(call.duration_ms, 0, 0, 600000),
+      sanitizeText(call.note, 500)
     );
 
     return { ...call, id: Number(info.lastInsertRowid) };
   }
 
   static getRecentApiCalls(limit = 50): ApiCallLedgerEntry[] {
+    const safeLimit = clampInt(limit, 50, 1, 200);
     return db.prepare(`
       SELECT * FROM api_calls ORDER BY id DESC LIMIT ?
-    `).all(limit) as ApiCallLedgerEntry[];
+    `).all(safeLimit) as ApiCallLedgerEntry[];
   }
 }

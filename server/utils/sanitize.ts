@@ -1,0 +1,70 @@
+import path from 'path';
+
+export function sanitizeText(value: unknown, maxLen = 4000): string {
+  if (typeof value !== 'string') return '';
+  // Strip null bytes and C0 control chars except tab, LF, CR
+  const cleaned = value
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .trim();
+  return cleaned.slice(0, maxLen);
+}
+
+export function sanitizeSingleLine(value: unknown, maxLen = 200): string {
+  if (typeof value !== 'string') return '';
+  const cleaned = value
+    .replace(/[\x00-\x1F\x7F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.slice(0, maxLen);
+}
+
+export function isValidEmail(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (trimmed.length < 5 || trimmed.length > 254) return false;
+  return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(trimmed);
+}
+
+export function sanitizeDocxFilename(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length < 6 || trimmed.length > 180) return null;
+  if (trimmed.includes('..') || trimmed.includes('/') || trimmed.includes('\\')) return null;
+  if (!/^[a-zA-Z0-9._-]+\.docx$/.test(trimmed)) return null;
+  return trimmed;
+}
+
+export function clampInt(raw: unknown, fallback: number, min: number, max: number): number {
+  const num = typeof raw === 'number' ? raw : typeof raw === 'string' ? parseInt(raw, 10) : NaN;
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, Math.trunc(num)));
+}
+
+export function isFiniteRange(raw: unknown, min: number, max: number): boolean {
+  const num = typeof raw === 'number' ? raw : Number(raw);
+  return Number.isFinite(num) && num >= min && num <= max;
+}
+
+export function isSafeSessionStoredPath(storedPath: unknown): boolean {
+  if (typeof storedPath !== 'string') return false;
+  const trimmed = storedPath.trim();
+  if (!trimmed || trimmed.length > 500) return false;
+  if (/[\x00-\x1F\x7F]/.test(trimmed)) return false;
+
+  const normalized = trimmed.replace(/\\/g, '/');
+  if (normalized.split('/').includes('..')) return false;
+
+  if (normalized.startsWith('/demo-data/')) return true;
+
+  const allowedRelPrefixes = ['storage/uploads/', 'public/demo-data/', 'demo-data/'];
+  if (allowedRelPrefixes.some((p) => normalized.startsWith(p))) return true;
+
+  const resolved = path.resolve(trimmed);
+  const uploadDir = path.resolve(process.env.STORAGE_DIR || process.cwd(), process.env.STORAGE_DIR ? 'uploads' : 'storage/uploads');
+  const demoDir = path.resolve(process.cwd(), 'public/demo-data');
+  const altDemoDir = path.resolve(process.cwd(), 'demo-data');
+
+  return [uploadDir, demoDir, altDemoDir].some(
+    (root) => resolved === root || resolved.startsWith(root + path.sep)
+  );
+}

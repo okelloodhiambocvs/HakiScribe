@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mic } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Step } from '../types';
 
 interface SidebarProps {
@@ -11,6 +11,7 @@ interface SidebarProps {
   onNavigate: (step: Step) => void;
   onOpenAbout: () => void;
   onOpenHowItWorks: () => void;
+  onOpenFaq: () => void;
   hasRecording: boolean;
   hasTranscript: boolean;
 }
@@ -24,57 +25,52 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onNavigate,
   onOpenAbout,
   onOpenHowItWorks,
+  onOpenFaq,
   hasRecording,
   hasTranscript,
 }) => {
   const [logoError, setLogoError] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navItems: {
     id: Step;
     label: string;
-    hasMicIcon?: boolean;
     tag?: string;
     disabled?: boolean;
   }[] = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-    },
-    {
-      id: 'upload',
-      label: 'Audio Ingestion',
-    },
-    {
-      id: 'live',
-      label: 'Live Microphone',
-      hasMicIcon: true,
-      tag: 'Live',
-    },
-    {
-      id: 'transcribe',
-      label: 'Transcription',
-      disabled: !hasRecording,
-    },
-    {
-      id: 'review',
-      label: 'Review Desk',
-      disabled: !hasTranscript,
-    },
-    {
-      id: 'export',
-      label: 'Draft Export',
-      disabled: !hasTranscript,
-    },
-    {
-      id: 'history',
-      label: 'Session Archive',
-    },
+    { id: 'dashboard', label: 'Dashboard' },
+    { id: 'upload', label: 'Audio Ingestion' },
+    { id: 'live', label: 'Live Microphone', tag: 'Live' },
+    { id: 'transcribe', label: 'Transcription', disabled: !hasRecording },
+    { id: 'review', label: 'Review Desk', disabled: !hasTranscript },
+    { id: 'export', label: 'Draft Export', disabled: !hasTranscript },
+    { id: 'history', label: 'Session Archive' },
   ];
 
-  return (
-    <aside className="w-full md:w-72 bg-[#0B3D2C] p-5 flex flex-col justify-between shrink-0 md:min-h-screen text-[#FAF7F0]">
+  const handleSelectNav = (step: Step) => {
+    setMobileMenuOpen(false);
+    onNavigate(step);
+  };
+
+  const handleOpenAbout = () => {
+    setMobileMenuOpen(false);
+    onOpenAbout();
+  };
+
+  const handleOpenHowItWorks = () => {
+    setMobileMenuOpen(false);
+    onOpenHowItWorks();
+  };
+
+  const handleOpenFaq = () => {
+    setMobileMenuOpen(false);
+    onOpenFaq();
+  };
+
+  const sidebarBody = (
+    <div className="flex flex-col justify-between h-full">
       <div className="flex flex-col gap-5">
-        <div className="py-1">
+        <div className="py-1 hidden md:block">
           {!logoError ? (
             <img
               src={BRAND_LOGO_PATH}
@@ -104,15 +100,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             value={reviewer}
             onChange={(e) => onReviewerChange(e.target.value)}
             placeholder="e.g. Karani Wa Mahakama"
-            className="w-full px-2.5 py-1.5 text-xs bg-[#051F16] border border-[#C9A86A]/70 text-[#FAF7F0] placeholder-[#E8D9B8]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A86A]"
+            className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#051F16] border border-[#C9A86A]/70 text-[#FAF7F0] placeholder-[#E8D9B8]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A86A]"
             aria-label="Reviewer full name"
           />
           {!reviewer.trim() ? (
-            <p className="text-[10px] text-[#FDE68A] font-semibold">
+            <p className="text-[11px] text-[#FDE68A] font-semibold">
               Reviewer identity required for official audit ledger
             </p>
           ) : (
-            <p className="text-[10px] text-[#86EFAC] font-semibold truncate">
+            <p className="text-[11px] text-[#86EFAC] font-semibold truncate">
               Signed in: {reviewer}
             </p>
           )}
@@ -129,8 +125,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 key={item.id}
                 type="button"
                 disabled={item.disabled}
-                onClick={() => onNavigate(item.id)}
-                className={`w-full flex items-center justify-between px-3 py-2.5 text-xs font-bold transition-colors text-left ${
+                onClick={() => handleSelectNav(item.id)}
+                className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 text-sm md:text-xs font-bold transition-colors text-left ${
                   isActive
                     ? 'bg-[#C9A86A] text-[#0B3D2C]'
                     : item.disabled
@@ -139,9 +135,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0">
-                  {item.hasMicIcon && (
-                    <Mic className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#0B3D2C]' : 'text-[#C9A86A]'}`} />
-                  )}
                   <span className="truncate leading-tight">{item.label}</span>
                 </div>
                 {item.tag && (
@@ -159,23 +152,97 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      <div className="mt-6 pt-4 flex items-center gap-4">
+      <div className="mt-6 pt-4 border-t border-[#16543E] flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={onOpenAbout}
-          className="text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors"
+          onClick={handleOpenAbout}
+          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
         >
           About Us
         </button>
         <button
           type="button"
-          onClick={onOpenHowItWorks}
-          className="text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors"
+          onClick={handleOpenHowItWorks}
+          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
         >
           How It Works
         </button>
+        <button
+          type="button"
+          onClick={handleOpenFaq}
+          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
+        >
+          FAQ
+        </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Compact Sticky Mobile Top Bar (< 10% viewport height) */}
+      <header className="md:hidden sticky top-0 z-40 h-14 bg-[#0B3D2C] text-[#FAF7F0] px-3 flex items-center justify-between border-b border-[#C9A86A]/40">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {!logoError ? (
+            <img
+              src={BRAND_LOGO_PATH}
+              alt="HakiScribe-AI"
+              referrerPolicy="no-referrer"
+              onError={() => setLogoError(true)}
+              className="h-8 w-auto object-contain shrink-0"
+            />
+          ) : (
+            <span className="text-base font-extrabold tracking-tight text-white">
+              HakiScribe-<span className="text-[#C9A86A]">AI</span>
+            </span>
+          )}
+          <span className="text-[11px] text-[#E8D9B8] truncate">
+            {reviewer.trim() ? reviewer : 'Sign in via menu'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileMenuOpen((prev) => !prev)}
+          aria-expanded={mobileMenuOpen}
+          aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#C9A86A] hover:text-white"
+        >
+          {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </header>
+
+      {/* Mobile Slide-Over Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-black/50"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+          <aside className="relative z-10 w-[84vw] max-w-xs bg-[#0B3D2C] text-[#FAF7F0] p-5 overflow-y-auto shadow-2xl">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#16543E]">
+              <span className="text-sm font-extrabold tracking-wide text-[#C9A86A] uppercase">
+                Navigation &amp; Reviewer
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Close navigation menu"
+                className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#FAF7F0]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            {sidebarBody}
+          </aside>
+        </div>
+      )}
+
+      {/* Desktop Sticky Sidebar */}
+      <aside className="hidden md:flex md:w-72 bg-[#0B3D2C] p-5 flex-col justify-between shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto text-[#FAF7F0]">
+        {sidebarBody}
+      </aside>
+    </>
   );
 };
-

@@ -1,6 +1,5 @@
 import {
   AIReviewResult,
-  ApiResponse,
   AuditEvent,
   CourtParticipant,
   ExportDocument,
@@ -13,30 +12,12 @@ import {
   TranscriptSegment,
 } from '../../shared/types';
 import { AppStorage } from './storage';
-
-const API_BASE = '/api/v1';
-
-async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const res = await fetch(`${API_BASE}${endpoint}`, {
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {}),
-    },
-  });
-
-  const json: ApiResponse<T> = await res.json();
-  if (!res.ok || !json.success) {
-    throw new Error(json.error?.message || `API request failed with status ${res.status}`);
-  }
-
-  return json.data as T;
-}
+import { API_BASE, apiPostForm, apiRequest } from './apiHttp';
 
 export class ApiClient {
   static async loadDemo(reviewer: string): Promise<RecordingSession> {
     try {
-      return await request<RecordingSession>('/sessions/demo', {
+      return await apiRequest<RecordingSession>('/sessions/demo', {
         method: 'POST',
         body: JSON.stringify({ reviewer }),
       });
@@ -46,32 +27,17 @@ export class ApiClient {
     }
   }
 
-  static async uploadAudio(
-    file: File,
-    reviewer: string,
-    syntheticAttestation: boolean
-  ): Promise<RecordingSession> {
+  static async uploadAudio(file: File, reviewer: string, syntheticAttestation: boolean): Promise<RecordingSession> {
     const formData = new FormData();
     formData.append('audio', file);
     formData.append('reviewer', reviewer);
     formData.append('synthetic_attestation', String(syntheticAttestation));
-
-    const res = await fetch(`${API_BASE}/audio/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    const json: ApiResponse<RecordingSession> = await res.json();
-    if (!res.ok || !json.success) {
-      throw new Error(json.error?.message || 'Audio upload failed');
-    }
-
-    return json.data!;
+    return await apiPostForm<RecordingSession>('/audio/upload', formData, 'Audio upload failed');
   }
 
   static async transcribe(recordingId: number, forceMock = false): Promise<Transcript> {
     try {
-      return await request<Transcript>(`/audio/${recordingId}/transcribe`, {
+      return await apiRequest<Transcript>(`/audio/${recordingId}/transcribe`, {
         method: 'POST',
         body: JSON.stringify({ forceMock }),
       });
@@ -89,12 +55,12 @@ export class ApiClient {
   }
 
   static async getTranscript(recordingId: number): Promise<Transcript> {
-    return await request<Transcript>(`/transcripts/${recordingId}`);
+    return await apiRequest<Transcript>(`/transcripts/${recordingId}`);
   }
 
   static async runReview(recordingId: number, forceMock = false): Promise<AIReviewResult> {
     try {
-      return await request<AIReviewResult>(`/review/${recordingId}/run`, {
+      return await apiRequest<AIReviewResult>(`/review/${recordingId}/run`, {
         method: 'POST',
         body: JSON.stringify({ forceMock }),
       });
@@ -114,24 +80,16 @@ export class ApiClient {
 
   static async getFlags(recordingId: number): Promise<ReviewFlag[]> {
     try {
-      return await request<ReviewFlag[]>(`/review/${recordingId}/flags`);
+      return await apiRequest<ReviewFlag[]>(`/review/${recordingId}/flags`);
     } catch {
       return AppStorage.getFlags() as any;
     }
   }
 
-  static async editSegment(
-    segmentId: number,
-    text: string,
-    reviewer: string,
-    reason: string
-  ): Promise<{ segment: TranscriptSegment; correction: TranscriptCorrection }> {
-    return await request<{ segment: TranscriptSegment; correction: TranscriptCorrection }>(
+  static async editSegment(segmentId: number, text: string, reviewer: string, reason: string) {
+    return await apiRequest<{ segment: TranscriptSegment; correction: TranscriptCorrection }>(
       `/transcripts/segments/${segmentId}`,
-      {
-        method: 'PUT',
-        body: JSON.stringify({ text, reviewer, reason }),
-      }
+      { method: 'PUT', body: JSON.stringify({ text, reviewer, reason }) }
     );
   }
 
@@ -141,11 +99,11 @@ export class ApiClient {
     reviewer: string,
     reason: string,
     replacementText?: string
-  ): Promise<{ flag: ReviewFlag; segment?: TranscriptSegment; correction?: TranscriptCorrection }> {
-    return await request(`/review/flags/${flagId}/decide`, {
-      method: 'POST',
-      body: JSON.stringify({ decision, reviewer, reason, replacementText }),
-    });
+  ) {
+    return await apiRequest<{ flag: ReviewFlag; segment?: TranscriptSegment; correction?: TranscriptCorrection }>(
+      `/review/flags/${flagId}/decide`,
+      { method: 'POST', body: JSON.stringify({ decision, reviewer, reason, replacementText }) }
+    );
   }
 
   static async assignSpeakerRole(
@@ -156,7 +114,7 @@ export class ApiClient {
     reason?: string,
     options?: { participantId?: number | null; confirmed?: boolean }
   ): Promise<SpeakerRoleMapping> {
-    return await request<SpeakerRoleMapping>(`/review/${recordingId}/roles`, {
+    return await apiRequest<SpeakerRoleMapping>(`/review/${recordingId}/roles`, {
       method: 'POST',
       body: JSON.stringify({
         speakerLabel,
@@ -171,19 +129,14 @@ export class ApiClient {
 
   static async getSpeakerRoles(recordingId: number): Promise<SpeakerRoleMapping[]> {
     try {
-      return await request<SpeakerRoleMapping[]>(`/review/${recordingId}/roles`);
+      return await apiRequest<SpeakerRoleMapping[]>(`/review/${recordingId}/roles`);
     } catch {
       return AppStorage.getSpeakerRoles() as any;
     }
   }
 
-  static async clearSpeakerRole(
-    recordingId: number,
-    speakerLabel: string,
-    reviewer: string,
-    reason?: string
-  ): Promise<void> {
-    await request(`/review/${recordingId}/roles/clear`, {
+  static async clearSpeakerRole(recordingId: number, speakerLabel: string, reviewer: string, reason?: string) {
+    await apiRequest(`/review/${recordingId}/roles/clear`, {
       method: 'POST',
       body: JSON.stringify({ speakerLabel, reviewer, reason }),
     });
@@ -197,7 +150,7 @@ export class ApiClient {
     witnessDesignation?: string | null,
     description?: string | null
   ): Promise<CourtParticipant> {
-    return await request<CourtParticipant>(`/review/${recordingId}/participants`, {
+    return await apiRequest<CourtParticipant>(`/review/${recordingId}/participants`, {
       method: 'POST',
       body: JSON.stringify({ fullName, role, reviewer, witnessDesignation, description }),
     });
@@ -205,43 +158,35 @@ export class ApiClient {
 
   static async getParticipants(recordingId: number): Promise<CourtParticipant[]> {
     try {
-      return await request<CourtParticipant[]>(`/review/${recordingId}/participants`);
+      return await apiRequest<CourtParticipant[]>(`/review/${recordingId}/participants`);
     } catch {
       return AppStorage.getParticipants() as any;
     }
   }
 
-  static async verifyParticipant(
-    recordingId: number,
-    participantId: number,
-    reviewer: string
-  ): Promise<CourtParticipant> {
-    return await request<CourtParticipant>(`/review/${recordingId}/participants/${participantId}/verify`, {
+  static async verifyParticipant(recordingId: number, participantId: number, reviewer: string): Promise<CourtParticipant> {
+    return await apiRequest<CourtParticipant>(`/review/${recordingId}/participants/${participantId}/verify`, {
       method: 'POST',
       body: JSON.stringify({ reviewer }),
     });
   }
 
-  static async deleteParticipant(
-    recordingId: number,
-    participantId: number,
-    reviewer: string
-  ): Promise<void> {
-    await request(`/review/${recordingId}/participants/${participantId}`, {
+  static async deleteParticipant(recordingId: number, participantId: number, reviewer: string) {
+    await apiRequest(`/review/${recordingId}/participants/${participantId}`, {
       method: 'DELETE',
       body: JSON.stringify({ reviewer }),
     });
   }
 
   static async generateDocx(recordingId: number, reviewer: string): Promise<ExportDocument> {
-    return await request<ExportDocument>(`/export/${recordingId}/docx`, {
+    return await apiRequest<ExportDocument>(`/export/${recordingId}/docx`, {
       method: 'POST',
       body: JSON.stringify({ reviewer }),
     });
   }
 
-  static async deleteSession(recordingId: number, reviewer: string, confirmation: string): Promise<void> {
-    await request(`/sessions/${recordingId}`, {
+  static async deleteSession(recordingId: number, reviewer: string, confirmation: string) {
+    await apiRequest(`/sessions/${recordingId}`, {
       method: 'DELETE',
       body: JSON.stringify({ reviewer, confirmation }),
     });
@@ -249,7 +194,7 @@ export class ApiClient {
 
   static async listSessions(): Promise<RecordingSession[]> {
     try {
-      return await request<RecordingSession[]>('/sessions');
+      return await apiRequest<RecordingSession[]>('/sessions');
     } catch (err) {
       console.warn('[ApiClient] Failed to fetch sessions list:', err);
       const rec = AppStorage.getRecording();
@@ -258,7 +203,7 @@ export class ApiClient {
   }
 
   static async getSession(id: number): Promise<RecordingSession> {
-    return await request<RecordingSession>(`/sessions/${id}`);
+    return await apiRequest<RecordingSession>(`/sessions/${id}`);
   }
 
   static async createSession(data: {
@@ -271,15 +216,12 @@ export class ApiClient {
     syntheticAttestation: boolean;
     captureSource?: 'upload' | 'live';
   }): Promise<RecordingSession> {
-    return await request<RecordingSession>('/sessions', {
-      method: 'POST',
-      body: JSON.stringify(data),
-    });
+    return await apiRequest<RecordingSession>('/sessions', { method: 'POST', body: JSON.stringify(data) });
   }
 
   static async getHistory(recordingId: number): Promise<TranscriptCorrection[]> {
     try {
-      return await request<TranscriptCorrection[]>(`/transcripts/${recordingId}/history`);
+      return await apiRequest<TranscriptCorrection[]>(`/transcripts/${recordingId}/history`);
     } catch {
       return AppStorage.getCorrections() as any;
     }
@@ -288,7 +230,7 @@ export class ApiClient {
   static async getAuditEvents(recordingId?: number, limit = 50): Promise<AuditEvent[]> {
     try {
       const url = recordingId ? `/audit/events?recordingId=${recordingId}&limit=${limit}` : `/audit/events?limit=${limit}`;
-      return await request<AuditEvent[]>(url);
+      return await apiRequest<AuditEvent[]>(url);
     } catch {
       return [];
     }
@@ -304,13 +246,7 @@ export class ApiClient {
   static async saveLiveSession(payload: {
     reviewer: string;
     durationSec: number;
-    turns: Array<{
-      turn_idx: number;
-      speaker: string;
-      start_s: number;
-      end_s: number;
-      text: string;
-    }>;
+    turns: Array<{ turn_idx: number; speaker: string; start_s: number; end_s: number; text: string }>;
     audioBlob?: Blob | null;
     liveEngine: 'meta' | 'demo';
   }): Promise<{ session: RecordingSession; transcript: Transcript }> {
@@ -321,38 +257,24 @@ export class ApiClient {
     formData.append('turns', JSON.stringify(payload.turns));
     if (payload.audioBlob && payload.audioBlob.size > 0) {
       const ext = payload.audioBlob.type.includes('wav') ? 'wav' : 'webm';
-      formData.append(
-        'audio',
-        payload.audioBlob,
-        `live_court_session_${new Date().toISOString().slice(0, 10)}.${ext}`
-      );
+      formData.append('audio', payload.audioBlob, `live_court_session_${new Date().toISOString().slice(0, 10)}.${ext}`);
     }
-
-    const res = await fetch(`${API_BASE}/sessions/live`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    const json: ApiResponse<{ session: RecordingSession; transcript: Transcript }> = await res.json();
-    if (!res.ok || !json.success) {
-      throw new Error(json.error?.message || 'Failed to save live session');
-    }
-    return json.data!;
+    return await apiPostForm<{ session: RecordingSession; transcript: Transcript }>(
+      '/sessions/live',
+      formData,
+      'Failed to save live session'
+    );
   }
 
-  static async getBilingualSummary(recordingId: number): Promise<{
-    summary_en: string;
-    summary_sw: string;
-    model: string;
-  }> {
-    return await request(`/export/${recordingId}/summary`, {
+  static async getBilingualSummary(recordingId: number) {
+    return await apiRequest<{ summary_en: string; summary_sw: string; model: string }>(`/export/${recordingId}/summary`, {
       method: 'POST',
     });
   }
 
   static async getLatestExport(recordingId: number): Promise<ExportDocument | null> {
     try {
-      return await request<ExportDocument>(`/export/${recordingId}/latest`);
+      return await apiRequest<ExportDocument>(`/export/${recordingId}/latest`);
     } catch {
       return null;
     }
@@ -360,7 +282,7 @@ export class ApiClient {
 
   static async getHealth(): Promise<any> {
     try {
-      return await request('/audit/health');
+      return await apiRequest('/audit/health');
     } catch {
       return null;
     }
@@ -368,9 +290,24 @@ export class ApiClient {
 
   static async getLedger(): Promise<any[]> {
     try {
-      return await request('/audit/ledger');
+      return await apiRequest('/audit/ledger');
     } catch {
       return AppStorage.getLedger();
     }
+  }
+
+  static async getDiagnosticScenarios(): Promise<any> {
+    return await apiRequest('/audit/diagnostics/scenarios');
+  }
+
+  static async runDiagnostics(payload: {
+    scenarioId?: string;
+    customTurns?: Array<{ speaker: string; text: string; referenceText?: string }>;
+    probeMetaApi?: boolean;
+  }): Promise<any> {
+    return await apiRequest('/audit/diagnostics', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 }

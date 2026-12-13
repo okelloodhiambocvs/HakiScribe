@@ -5,6 +5,7 @@ import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
 import { getSpeakerBadgeStyle, formatConfidence } from '../constants/brand';
 import { resolveSegmentSpeaker } from '../../shared/participants';
+import { SegmentDetailPanel } from '../components/transcribe/SegmentDetailPanel';
 
 interface TranscribeViewProps {
   reviewer: string;
@@ -55,7 +56,7 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToUpload}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Upload
         </button>
@@ -91,38 +92,26 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
       notify('Enter your reviewer name in the left panel first.', 'warning');
       return;
     }
-
     try {
       await ApiClient.deleteSession(recording.id, reviewer.trim(), 'DELETE');
       notify('Recording session permanently deleted.', 'success');
-    } catch (err: any) {
-      console.warn('Backend delete failed, falling back to local wipe:', err?.message);
-    }
-
+    } catch {}
     AppStorage.clearAll();
     onNavigateToUpload();
   };
 
-  const distinctSpeakers = Array.from(new Set(segments.map((s) => s.speaker)));
-  const speakerOptions = ['ALL', ...distinctSpeakers];
-
+  const speakerOptions = ['ALL', ...Array.from(new Set(segments.map((s) => s.speaker)))];
   const filteredSegments = segments.filter((s) => {
     if (speakerFilter !== 'ALL' && s.speaker !== speakerFilter) return false;
     if (lowConfidenceOnly && s.confidence !== null && s.confidence >= 0.75) return false;
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
-      const inText = s.text_current.toLowerCase().includes(q);
-      const inSpeaker = s.speaker.toLowerCase().includes(q);
-      if (!inText && !inSpeaker) return false;
+      if (!s.text_current.toLowerCase().includes(q) && !s.speaker.toLowerCase().includes(q)) return false;
     }
     return true;
   });
 
   const selectedSegment = segments.find((s) => s.idx === selectedIdx);
-  const selectedHeading = selectedSegment
-    ? resolveSegmentSpeaker(selectedSegment.speaker_label, speakerRoles, participants)
-    : null;
-
   const formatTimestamp = (sec: number) => {
     const m = Math.floor(sec / 60);
     const s = (sec % 60).toFixed(1);
@@ -133,24 +122,18 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
     <div className="space-y-8">
       <div className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <span className="text-xs font-bold text-[#78716C] uppercase tracking-wider">
-              Recording Target
-            </span>
-            <h3 className="text-lg font-bold text-[#0B3D2C]">{recording.filename}</h3>
+          <div className="min-w-0">
+            <span className="text-xs font-bold text-[#78716C] uppercase tracking-wider">Recording Target</span>
+            <h3 className="text-lg font-bold text-[#0B3D2C] truncate">{recording.filename}</h3>
           </div>
-          <div className="text-sm text-[#57534E] font-mono">
-            SHA256: {recording.sha256.slice(0, 16)}...
-          </div>
+          <div className="text-sm text-[#57534E] font-mono">SHA256: {recording.sha256.slice(0, 16)}...</div>
         </div>
 
         <div>
-          <div className="mb-2 text-base font-bold text-[#0B3D2C]">
-            Master Audio Recording ({recording.filename})
-          </div>
+          <div className="mb-2 text-base font-bold text-[#0B3D2C]">Master Audio Recording ({recording.filename})</div>
           <audio
             controls
-            className="w-full h-10"
+            className="w-full h-11"
             src={ApiClient.getAudioStreamUrl(recording)}
             onLoadedData={() => setAudioError(false)}
             onError={() => setAudioError(true)}
@@ -168,7 +151,7 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
             onClick={() => setShowDeleteExpander(!showDeleteExpander)}
             aria-label={showDeleteExpander ? 'Hide deletion controls' : 'Delete recording and files'}
             title={showDeleteExpander ? 'Hide deletion controls' : 'Delete recording and files'}
-            className="p-1.5 text-[#B91C1C] hover:bg-red-50 transition-colors"
+            className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-2 text-[#B91C1C] hover:bg-red-50 transition-colors"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -178,19 +161,19 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
               <p className="text-red-900 font-medium">
                 Removes the recording row, transcript, flags, corrections, exports, and audio. A content-free deletion entry (id, timestamp, reviewer) is logged for legal compliance.
               </p>
-              <div className="flex flex-col sm:flex-row items-center gap-2">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <input
                   type="text"
                   placeholder="Type DELETE to confirm"
                   value={deleteConfirmText}
                   onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  className="px-3 py-1.5 bg-white border border-red-300 text-sm w-full sm:w-60 focus:ring-1 focus:ring-red-600"
+                  className="min-h-[44px] px-3 py-1.5 bg-white border border-red-300 text-sm w-full sm:w-60 focus:ring-1 focus:ring-red-600"
                 />
                 <button
                   type="button"
                   onClick={handleDeleteRecording}
                   disabled={deleteConfirmText.trim().toUpperCase() !== 'DELETE'}
-                  className={`px-3 py-1.5 text-sm font-bold transition-colors ${
+                  className={`min-h-[44px] px-4 py-1.5 text-sm font-bold transition-colors ${
                     deleteConfirmText.trim().toUpperCase() === 'DELETE'
                       ? 'bg-[#B91C1C] text-white hover:bg-red-800'
                       : 'bg-gray-200 text-gray-400 cursor-not-allowed'
@@ -212,21 +195,16 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
               Run Muse Voice Transcribe in DIARIZATION mode to segment speech into speaker turns with accurate timestamps.
             </p>
           </div>
-
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={handleTranscribe}
-              disabled={isTranscribing}
-              className={`px-6 py-2.5 font-bold text-sm transition-colors whitespace-nowrap ${
-                isTranscribing
-                  ? 'bg-gray-300 text-gray-600 cursor-wait'
-                  : 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
-              }`}
-            >
-              {isTranscribing ? 'Transcribing with Diarization...' : segments.length > 0 ? 'Retranscribe Recording' : 'Transcribe Recording'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleTranscribe}
+            disabled={isTranscribing}
+            className={`min-h-[44px] px-6 py-2.5 font-bold text-sm transition-colors whitespace-nowrap shrink-0 ${
+              isTranscribing ? 'bg-gray-300 text-gray-600 cursor-wait' : 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
+            }`}
+          >
+            {isTranscribing ? 'Transcribing with Diarization...' : segments.length > 0 ? 'Retranscribe Recording' : 'Transcribe Recording'}
+          </button>
         </div>
 
         {segments.length > 0 && (
@@ -244,52 +222,41 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
 
           <div className="space-y-3">
             <div>
-              <span className="text-xs font-bold text-[#78716C] uppercase tracking-wider block mb-1.5">
-                Speaker Turns Filter:
-              </span>
+              <span className="text-xs font-bold text-[#78716C] uppercase tracking-wider block mb-1.5">Speaker Turns Filter:</span>
               <div className="flex flex-wrap gap-1.5">
-                {speakerOptions.map((spk) => {
-                  const isActive = speakerFilter === spk;
-                  return (
-                    <button
-                      key={spk}
-                      type="button"
-                      onClick={() => setSpeakerFilter(spk)}
-                      className={`px-3 py-1 text-xs font-bold transition-colors ${
-                        isActive
-                          ? 'bg-[#0B3D2C] text-[#FAF7F0]'
-                          : 'bg-[#E8D9B8]/60 text-[#1F2A24] hover:bg-[#E8D9B8]'
-                      }`}
-                    >
-                      {spk}
-                    </button>
-                  );
-                })}
+                {speakerOptions.map((spk) => (
+                  <button
+                    key={spk}
+                    type="button"
+                    onClick={() => setSpeakerFilter(spk)}
+                    className={`min-h-[40px] px-3 py-1.5 text-xs font-bold transition-colors ${
+                      speakerFilter === spk ? 'bg-[#0B3D2C] text-[#FAF7F0]' : 'bg-[#E8D9B8]/60 text-[#1F2A24] hover:bg-[#E8D9B8]'
+                    }`}
+                  >
+                    {spk}
+                  </button>
+                ))}
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-1">
-              <div className="w-full sm:w-72">
-                <input
-                  type="text"
-                  placeholder="Search verbatim transcript..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-white border border-[#C9A86A] text-sm focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 text-sm font-medium text-[#1F2A24] cursor-pointer sm:ml-auto">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3 pt-1">
+              <input
+                type="text"
+                placeholder="Search verbatim transcript..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full sm:w-72 min-h-[44px] px-3 py-1.5 bg-white border border-[#C9A86A] text-sm focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+              />
+              <label className="flex items-center gap-2 text-sm font-medium text-[#1F2A24] cursor-pointer sm:ml-auto min-h-[44px]">
                 <input
                   type="checkbox"
                   checked={lowConfidenceOnly}
                   onChange={(e) => setLowConfidenceOnly(e.target.checked)}
-                  className="text-[#0B3D2C] focus:ring-[#C9A86A]"
+                  className="w-4 h-4 text-[#0B3D2C]"
                 />
                 <span>Show low confidence only (&lt;0.75)</span>
               </label>
-
-              <span className="text-xs text-[#78716C] font-mono">
+              <span className="text-xs text-[#78716C] font-mono tabular-nums">
                 Showing {filteredSegments.length} of {segments.length} segments
               </span>
             </div>
@@ -302,133 +269,39 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
                 const badgeStyle = getSpeakerBadgeStyle(segment.speaker);
                 const confStyle = formatConfidence(segment.confidence);
                 const heading = resolveSegmentSpeaker(segment.speaker_label, speakerRoles, participants).heading;
-
                 return (
                   <div
                     key={segment.id}
                     onClick={() => setSelectedIdx(segment.idx)}
-                    className={`py-2.5 px-3 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-white/90 ring-1 ring-[#0B3D2C]'
-                        : 'hover:bg-white/60'
+                    className={`py-3 px-3 transition-colors cursor-pointer ${
+                      isSelected ? 'bg-white/90 ring-1 ring-[#0B3D2C]' : 'hover:bg-white/60'
                     }`}
                   >
-                    <div className="flex items-center justify-between mb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span
-                          className="px-2 py-0.5 text-xs font-bold truncate"
-                          style={{ backgroundColor: badgeStyle.bg, color: badgeStyle.text }}
-                          title={heading}
-                        >
+                        <span className="px-2 py-0.5 text-xs font-bold truncate" style={{ backgroundColor: badgeStyle.bg, color: badgeStyle.text }} title={heading}>
                           {heading}
                         </span>
-                        <span className="text-xs font-mono text-[#57534E] shrink-0">
+                        <span className="text-xs font-mono tabular-nums text-[#57534E] shrink-0">
                           [{formatTimestamp(segment.start_sec)} - {formatTimestamp(segment.end_sec)}]
                         </span>
                       </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className="text-xs font-semibold px-2 py-0.5"
-                          style={{ color: confStyle.color, backgroundColor: `${confStyle.color}15` }}
-                        >
-                          {confStyle.label}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setSelectedIdx(segment.idx);
-                          }}
-                          className="text-xs font-semibold text-[#0B3D2C] hover:underline"
-                        >
-                          Inspect
-                        </button>
-                      </div>
+                      <span className="text-xs font-semibold px-2 py-0.5" style={{ color: confStyle.color, backgroundColor: `${confStyle.color}15` }}>
+                        {confStyle.label}
+                      </span>
                     </div>
-
-                    <p className="text-base text-[#1F2A24] leading-relaxed">
-                      {segment.text_current}
-                    </p>
+                    <p className="text-base text-[#1F2A24] leading-relaxed">{segment.text_current}</p>
                   </div>
                 );
               })}
             </div>
 
-            <div className="self-start sticky top-4 space-y-4">
-              <h4 className="text-lg font-bold text-[#0B3D2C] flex items-center justify-between">
-                <span>Selected Segment Detail</span>
-                {selectedSegment && (
-                  <span className="text-xs text-[#78716C] font-mono">
-                    Segment #{selectedSegment.idx}
-                  </span>
-                )}
-              </h4>
-
-              {selectedSegment ? (
-                <div className="space-y-3 text-base">
-                  <div className="grid grid-cols-2 gap-3 text-sm">
-                    <div className="col-span-2">
-                      <span className="text-[#78716C] block">Speaker</span>
-                      <strong className="text-[#0B3D2C]">{selectedHeading?.heading}</strong>
-                    </div>
-                    <div>
-                      <span className="text-[#78716C] block">Diarization Label</span>
-                      <strong className="text-[#0B3D2C] font-mono text-xs">{selectedSegment.speaker_label}</strong>
-                    </div>
-                    <div>
-                      <span className="text-[#78716C] block">Language</span>
-                      <strong className="text-[#0B3D2C]">{selectedSegment.language.toUpperCase()}</strong>
-                    </div>
-                    <div>
-                      <span className="text-[#78716C] block">Timestamps</span>
-                      <strong className="text-[#0B3D2C]">
-                        {selectedSegment.start_sec.toFixed(1)}s - {selectedSegment.end_sec.toFixed(1)}s
-                      </strong>
-                    </div>
-                    <div>
-                      <span className="text-[#78716C] block">Confidence</span>
-                      <strong className="text-[#0B3D2C]">
-                        {selectedSegment.confidence === null ? 'NULL (Voice API standard)' : selectedSegment.confidence}
-                      </strong>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#78716C] uppercase mb-1">
-                      Initial Transcript (Immutable)
-                    </label>
-                    <div className="text-base text-gray-700 italic leading-relaxed">
-                      "{selectedSegment.text_original}"
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[#0B3D2C] uppercase mb-1">
-                      Current Text (Read-only in transcribe view)
-                    </label>
-                    <div className="text-base font-medium text-[#1F2A24] leading-relaxed">
-                      "{selectedSegment.text_current}"
-                    </div>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      type="button"
-                      onClick={onNavigateToReview}
-                      className="w-full py-2.5 bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] font-bold text-sm transition-colors"
-                    >
-                      Open in Review Desk to Edit
-                    </button>
-                    <p className="text-sm text-gray-500 text-center mt-1.5">
-                      Every edit requires a reason and is saved to the audit log.
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-base text-gray-500">Select any segment to inspect details.</p>
-              )}
-            </div>
+            <SegmentDetailPanel
+              segment={selectedSegment}
+              speakerRoles={speakerRoles}
+              participants={participants}
+              onNavigateToReview={onNavigateToReview}
+            />
           </div>
         </div>
       ) : (
@@ -442,4 +315,3 @@ export const TranscribeView: React.FC<TranscribeViewProps> = ({
     </div>
   );
 };
-

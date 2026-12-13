@@ -1,26 +1,37 @@
 import { Request, Response } from 'express';
 import { AuditRepo } from '../db/repositories/auditRepo';
-import { isMetaConfigured, META_API_CONFIG, metaKeySource } from '../integrations/meta/metaClient';
+import {
+  getMetaRuntimeStatus,
+  isMetaConfigured,
+  META_API_CONFIG,
+  metaKeySource,
+} from '../integrations/meta/metaClient';
+import { DiagnosticService, DiagnosticTurnInput } from '../services/diagnosticService';
 import { ApiCallLedgerEntry, ApiResponse, AuditEvent } from '../../shared/types';
+import { parseIdParam } from '../utils/params';
+import { clampInt, sanitizeSingleLine } from '../utils/sanitize';
 
 export class AuditController {
   static getEvents(req: Request, res: Response<ApiResponse<AuditEvent[]>>): void {
-    const recordingId = req.query.recordingId ? parseInt(req.query.recordingId as string, 10) : undefined;
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const rawRecId = req.query.recordingId ? parseIdParam(String(req.query.recordingId)) : undefined;
+    const recordingId = rawRecId && rawRecId > 0 ? rawRecId : undefined;
+    const limit = clampInt(req.query.limit, 50, 1, 200);
 
     const events = AuditRepo.getEvents(recordingId, limit);
     res.json({ success: true, data: events });
   }
 
   static getLedger(req: Request, res: Response<ApiResponse<ApiCallLedgerEntry[]>>): void {
-    const limit = req.query.limit ? parseInt(req.query.limit as string, 10) : 50;
+    const limit = clampInt(req.query.limit, 50, 1, 200);
     const ledger = AuditRepo.getRecentApiCalls(limit);
     res.json({ success: true, data: ledger });
   }
 
-  static getSystemHealth(req: Request, res: Response<ApiResponse<any>>): void {
+  static getSystemHealth(_req: Request, res: Response<ApiResponse<any>>): void {
     const metaLive = isMetaConfigured();
     const keySource = metaKeySource();
+    const metaRuntime = getMetaRuntimeStatus();
+
     const modelStatus = (model: string, label: string) => ({
       name: label,
       status: metaLive ? 'OK' : 'MOCK',
@@ -52,8 +63,44 @@ export class AuditController {
         status: 'HEALTHY',
         timestamp: new Date().toISOString(),
         metaMode: metaLive ? 'REAL' : 'MOCK',
+        metaRuntime,
         checks,
       },
     });
+  }
+
+  static getDiagnosticScenarios(_req: Request, res: Response<ApiResponse<any>>): void {
+    res.json({
+      success: true,
+      data: {
+        metaRuntime: getMetaRuntimeStatus(),
+        scenarios: DiagnosticService.listScenarios(),
+      },
+    });
+  }
+
+  static async runDiagnostics(req: Request, res: Response<ApiResponse<any>>): Promise<void> {
+    try {
+      const scenarioId = req.body?.scenarioId
+        ? sanitizeSingleLine(req.body.scenarioId, 60)
+        : undefined;
+      const customTurns = Array.isArray(req.body?.customTurns)
+        ? (req.body.customTurns as DiagnosticTurnInput[])
+        : undefined;
+      const probeMetaApi = req.body?.probeMetaApi === true;
+
+      const report = await DiagnosticService.runSuite({
+        scenarioId,
+        customTurns,
+        probeMetaApi,
+      });
+
+      res.json({ success: true, data: report });
+    } catch (err: any) {
+      res.status(400).json({
+        success: false,
+        error: { code: 'DIAGNOSTIC_ERROR', message: err.message || 'Diagnostic run failed' },
+      });
+    }
   }
 }

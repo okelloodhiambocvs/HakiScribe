@@ -1,13 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRole, SpeakerRoleMapping } from '../types';
+import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping } from '../types';
 import { SegmentList } from '../components/review/SegmentList';
 import { SegmentWorkspace } from '../components/review/SegmentWorkspace';
 import { FlagList } from '../components/review/FlagList';
 import { ParticipantRegistry } from '../components/review/ParticipantRegistry';
 import { SpeakerParticipantAssigner } from '../components/review/SpeakerParticipantAssigner';
 import { CorrectionHistory } from '../components/review/CorrectionHistory';
-import { ApiClient } from '../services/apiClient';
-import { AppStorage } from '../services/storage';
+import { AudioWaveformScrubBar } from '../components/review/AudioWaveformScrubBar';
+import { useReviewActions } from '../hooks/useReviewActions';
+import { useWaveformAudioSync } from '../hooks/useWaveformAudioSync';
 
 interface ReviewViewProps {
   reviewer: string;
@@ -47,43 +49,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   onNotify,
 }) => {
   const [selectedIdx, setSelectedIdx] = useState<number>(0);
-  const [isRunningAiReview, setIsRunningAiReview] = useState(false);
-  const [aiReviewSummary, setAiReviewSummary] = useState<{
-    created: number;
-    dropped: number;
-  } | null>(null);
-  const autoReviewRef = useRef<number | null>(null);
+  const [mobilePane, setMobilePane] = useState<'segments' | 'desk'>('desk');
+  const [deskTab, setDeskTab] = useState<'flags' | 'speakers' | 'history'>('flags');
+  const [isEditingDirty, setIsEditingDirty] = useState(false);
+
+  const selectedSegmentCandidate =
+    segments.find((s) => s.idx === selectedIdx) || (segments.length > 0 ? segments[0] : null);
+
+  const audioSync = useWaveformAudioSync({
+    recording,
+    segments,
+    selectedSegment: selectedSegmentCandidate,
+    isEditingDirty,
+    onSyncSegmentIdx: setSelectedIdx,
+  });
 
   const notify = (msg: string, type: 'success' | 'error' | 'warning' | 'info' = 'info') => {
     if (onNotify) onNotify(msg, type);
   };
 
-  const hasReviewer = Boolean(reviewer.trim());
-  const selectedSegment = segments.find((s) => s.idx === selectedIdx) || segments[0];
-
-  // Muse Spark review runs automatically once per recording when the desk opens
-  // with a transcript but no flags yet, so reviewers never operate a raw AI control.
-  useEffect(() => {
-    if (!recording || segments.length === 0) return;
-    if (autoReviewRef.current === recording.id) return;
-    autoReviewRef.current = recording.id;
-    if (flags.length > 0) return;
-
-    setIsRunningAiReview(true);
-    ApiClient.runReview(recording.id)
-      .then((result) => {
-        onFlagsChange(result.flags as any);
-        AppStorage.setFlags(result.flags as any);
-        setAiReviewSummary({ created: result.flags_created, dropped: result.flags_dropped });
-      })
-      .catch((err: any) => {
-        notify('AI review unavailable: ' + err.message, 'warning');
-      })
-      .finally(() => {
-        setIsRunningAiReview(false);
-      });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recording?.id, segments.length]);
+  const actions = useReviewActions({
+    reviewer,
+    recording,
+    segments,
+    flags,
+    corrections,
+    speakerRoles,
+    participants,
+    onSegmentsChange,
+    onFlagsChange,
+    onCorrectionsChange,
+    onSpeakerRolesChange,
+    onParticipantsChange,
+    notify,
+  });
 
   if (!recording) {
     return (
@@ -93,7 +92,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToUpload}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Audio Ingestion
         </button>
@@ -109,7 +108,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToTranscribe}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Transcription
         </button>
@@ -117,6 +116,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     );
   }
 
+  const hasReviewer = Boolean(reviewer.trim());
+  const selectedSegment = segments.find((s) => s.idx === selectedIdx) || segments[0];
+  const currentPos = Math.max(0, segments.findIndex((s) => s.id === selectedSegment.id));
   const unresolvedFlags = flags.filter((f) => f.status === 'OPEN' || f.status === 'RETAINED');
   const openCount = flags.filter((f) => f.status === 'OPEN').length;
 
@@ -127,164 +129,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   });
   const unresolvedSegmentIndices = Object.keys(unresolvedBySegment).map(Number).sort((a, b) => a - b);
 
-  const handleSaveTextEdit = async (newText: string, reason: string) => {
-    try {
-      const result = await ApiClient.editSegment(selectedSegment.id, newText, reviewer.trim(), reason);
-      const updatedSegments = segments.map((s) => (s.id === selectedSegment.id ? result.segment : s));
-      onSegmentsChange(updatedSegments);
-      AppStorage.setSegments(updatedSegments);
-
-      const updatedCorrections = [result.correction, ...corrections];
-      onCorrectionsChange(updatedCorrections);
-      AppStorage.setCorrections(updatedCorrections);
-      notify(`Correction saved for Segment #${selectedSegment.idx}.`, 'success');
-    } catch (err: any) {
-      notify('Failed to save correction: ' + err.message, 'error');
-    }
-  };
-
-  const handleDecideFlag = async (
-    flag: Flag,
-    decision: 'ACCEPT' | 'DISMISS' | 'RETAIN',
-    reason: string,
-    suggestionText?: string
-  ) => {
-    try {
-      const result = await ApiClient.decideFlag(flag.id, decision, reviewer.trim(), reason, suggestionText);
-      const updatedFlags = flags.map((f) => (f.id === flag.id ? result.flag : f));
-      onFlagsChange(updatedFlags as any);
-      AppStorage.setFlags(updatedFlags as any);
-
-      if (result.segment) {
-        const updatedSegments = segments.map((s) => (s.id === result.segment!.id ? result.segment! : s));
-        onSegmentsChange(updatedSegments);
-        AppStorage.setSegments(updatedSegments);
-      }
-      if (result.correction) {
-        const updatedCorrections = [result.correction, ...corrections];
-        onCorrectionsChange(updatedCorrections);
-        AppStorage.setCorrections(updatedCorrections);
-      }
-      notify(`Flag #${flag.id} decided as ${decision}.`, 'success');
-    } catch (err: any) {
-      notify('Failed to record flag decision: ' + err.message, 'error');
-    }
-  };
-
-  const handleRegisterParticipant = async (
-    fullName: string,
-    role: SpeakerRole,
-    witnessDesignation: string | null,
-    description: string | null
-  ) => {
-    try {
-      const participant = await ApiClient.registerParticipant(
-        recording.id,
-        fullName,
-        role,
-        reviewer.trim(),
-        witnessDesignation,
-        description
-      );
-      const updated = [...participants, participant as any];
-      onParticipantsChange(updated);
-      AppStorage.setParticipants(updated);
-      notify(`Registered ${fullName}. Verify the identity before assigning voices.`, 'success');
-    } catch (err: any) {
-      notify('Failed to register participant: ' + err.message, 'error');
-    }
-  };
-
-  const handleVerifyParticipant = async (participant: CourtParticipant) => {
-    try {
-      const verified = await ApiClient.verifyParticipant(recording.id, participant.id, reviewer.trim());
-      const updated = participants.map((p) => (p.id === participant.id ? (verified as any) : p));
-      onParticipantsChange(updated);
-      AppStorage.setParticipants(updated);
-      notify(`Identity verified for ${participant.full_name}.`, 'success');
-    } catch (err: any) {
-      notify('Failed to verify participant: ' + err.message, 'error');
-    }
-  };
-
-  const handleDeleteParticipant = async (participant: CourtParticipant) => {
-    try {
-      await ApiClient.deleteParticipant(recording.id, participant.id, reviewer.trim());
-      const updated = participants.filter((p) => p.id !== participant.id);
-      onParticipantsChange(updated);
-      AppStorage.setParticipants(updated);
-      const refreshedRoles = await ApiClient.getSpeakerRoles(recording.id);
-      onSpeakerRolesChange(refreshedRoles as any);
-      AppStorage.setSpeakerRoles(refreshedRoles as any);
-      notify(`Removed ${participant.full_name}; linked voices are unidentified again.`, 'success');
-    } catch (err: any) {
-      notify('Failed to remove participant: ' + err.message, 'error');
-    }
-  };
-
-  const handleAssignSpeaker = async (
-    speakerLabel: string,
-    participant: CourtParticipant | null,
-    confirmed: boolean,
-    reason?: string
-  ) => {
-    try {
-      if (!participant) {
-        await ApiClient.clearSpeakerRole(recording.id, speakerLabel, reviewer.trim(), reason);
-        const updatedRoles = speakerRoles.filter((r) => r.speaker_label !== speakerLabel);
-        onSpeakerRolesChange(updatedRoles);
-        AppStorage.setSpeakerRoles(updatedRoles);
-        const updatedSegments = segments.map((s) =>
-          s.speaker_label === speakerLabel ? { ...s, speaker: s.speaker_label } : s
-        );
-        onSegmentsChange(updatedSegments);
-        AppStorage.setSegments(updatedSegments);
-        notify(`Voice "${speakerLabel}" marked unidentified on all turns.`, 'success');
-        return;
-      }
-
-      const mapping = await ApiClient.assignSpeakerRole(
-        recording.id,
-        speakerLabel,
-        participant.role,
-        reviewer.trim(),
-        reason,
-        { participantId: participant.id, confirmed }
-      );
-      const updatedSegments = segments.map((s) =>
-        s.speaker_label === speakerLabel ? { ...s, speaker: participant.role } : s
-      );
-      onSegmentsChange(updatedSegments);
-      AppStorage.setSegments(updatedSegments);
-
-      const existingIdx = speakerRoles.findIndex((r) => r.speaker_label === speakerLabel);
-      const updatedRoles = existingIdx >= 0 ? [...speakerRoles] : [...speakerRoles, mapping as any];
-      if (existingIdx >= 0) updatedRoles[existingIdx] = mapping as any;
-
-      onSpeakerRolesChange(updatedRoles);
-      AppStorage.setSpeakerRoles(updatedRoles);
-      notify(`Assigned "${speakerLabel}" to ${participant.full_name} on all turns.`, 'success');
-    } catch (err: any) {
-      notify('Failed to assign speaker identity: ' + err.message, 'error');
-    }
-  };
-
   const segmentFlags = flags.filter((f) => f.segment_id === selectedSegment.id);
   const segmentHistory = corrections.filter((c) => c.segment_id === selectedSegment.id);
   const currentRoleMapping = speakerRoles.find((r) => r.speaker_label === selectedSegment.speaker_label);
 
+  const stepSegment = (delta: number) => {
+    const nextPos = Math.max(0, Math.min(segments.length - 1, currentPos + delta));
+    const nextSeg = segments[nextPos];
+    if (nextSeg) {
+      audioSync.jumpToSegment(nextSeg, false);
+    }
+  };
+
+  const handleSelectSegmentIdx = (idx: number, openDeskOnMobile = false) => {
+    const target = segments.find((s) => s.idx === idx);
+    if (target) {
+      audioSync.jumpToSegment(target, false);
+    } else {
+      setSelectedIdx(idx);
+    }
+    if (openDeskOnMobile) {
+      setMobilePane('desk');
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8 min-w-0">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold text-[#0B3D2C]">
-            Human-in-the-Loop Transcript Review Desk
-          </h2>
-          <p className="text-base text-[#57534E] mt-1">
-            File: <strong>{recording.filename}</strong> / Reviewer:{' '}
-            <strong>{reviewer || 'Unassigned'}</strong> / Duration:{' '}
+        <div className="min-w-0">
+          <h2 className="text-2xl font-bold text-[#0B3D2C]">Human-in-the-Loop Transcript Review Desk</h2>
+          <p className="text-base text-[#57534E] mt-1 break-words tabular-nums">
+            File: <strong>{recording.filename}</strong> · Reviewer:{' '}
+            <strong>{reviewer || 'Unassigned'}</strong> · Duration:{' '}
             <strong>{recording.duration_sec.toFixed(1)}s</strong>
-            {isRunningAiReview && (
+            {actions.isRunningAiReview && (
               <span className="ml-2 text-[#B45309] font-semibold">AI review running...</span>
             )}
           </p>
@@ -294,65 +172,113 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           <button
             type="button"
             onClick={onNavigateToExport}
-            className="px-4 py-2 text-sm font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors self-start md:self-auto whitespace-nowrap"
+            className="min-h-[44px] w-full sm:w-auto px-4 py-2 text-sm font-bold bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0] transition-colors self-start md:self-auto whitespace-nowrap"
           >
             Proceed to Export Draft
           </button>
         )}
       </div>
 
-      {aiReviewSummary && (
+      {actions.aiReviewSummary && (
         <div className="text-base flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-emerald-900">
           <div className="font-semibold">
-            AI Review complete: <strong>{aiReviewSummary.created}</strong> verified flags created /{' '}
-            <strong>{aiReviewSummary.dropped}</strong> unquoted hallucinations rejected by strict quote guardrail.
+            AI Review complete: <strong>{actions.aiReviewSummary.created}</strong> verified flags created ·{' '}
+            <strong>{actions.aiReviewSummary.dropped}</strong> unquoted hallucinations rejected by strict quote guardrail.
           </div>
-          <span className="text-xs uppercase font-bold text-emerald-800">
-            Evidence Verified: 100%
-          </span>
+          <span className="text-xs uppercase font-bold text-emerald-800">Evidence Verified: 100%</span>
         </div>
       )}
 
       {unresolvedSegmentIndices.length > 0 && (
-        <div className="text-base flex flex-wrap items-center gap-2">
-          <span className="font-bold text-[#0B3D2C] text-sm">
-            Jump to segment with open flags ({openCount}):
+        <div className="text-base flex flex-col sm:flex-row sm:items-center gap-2">
+          <span className="font-bold text-[#0B3D2C] text-sm shrink-0">
+            Open flags ({openCount}):
           </span>
-          {unresolvedSegmentIndices.map((idx) => (
-            <button
-              key={idx}
-              type="button"
-              onClick={() => setSelectedIdx(idx)}
-              className={`px-2 py-0.5 text-xs font-bold transition-colors ${
-                selectedIdx === idx
-                  ? 'bg-[#0B3D2C] text-white'
-                  : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#0B3D2C]'
-              }`}
-            >
-              #{idx} ({unresolvedBySegment[idx].length})
-            </button>
-          ))}
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0">
+            {unresolvedSegmentIndices.map((idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => handleSelectSegmentIdx(idx, true)}
+                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 text-xs font-bold transition-colors tabular-nums shrink-0 ${
+                  selectedIdx === idx ? 'bg-[#0B3D2C] text-white' : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#0B3D2C]'
+                }`}
+              >
+                #{idx} ({unresolvedBySegment[idx].length})
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
-      {/* Proceeding Participant Register */}
-      <ParticipantRegistry
-        participants={participants}
-        hasReviewer={hasReviewer}
-        onRegister={handleRegisterParticipant}
-        onVerify={handleVerifyParticipant}
-        onDelete={handleDeleteParticipant}
-        onNotify={onNotify}
+      <AudioWaveformScrubBar
+        peaks={audioSync.peaks}
+        segments={segments}
+        selectedSegment={selectedSegment}
+        currentTime={audioSync.currentTime}
+        duration={audioSync.duration}
+        isPlaying={audioSync.isPlaying}
+        autoFollow={audioSync.autoFollow}
+        onToggleAutoFollow={() => audioSync.setAutoFollow((prev) => !prev)}
+        onTogglePlay={audioSync.togglePlay}
+        onSeek={(timeSec) => audioSync.seekTo(timeSec, true)}
+        onJumpToActiveSegment={() => audioSync.jumpToSegment(selectedSegment, true)}
       />
 
-      {/* Main Review Grid: Left Segment List, Right Editor Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Segment List (5 cols) */}
-        <div className="lg:col-span-5">
+      {/* Mobile Pane Switcher & Segment Prev/Next Stepper */}
+      <div className="lg:hidden sticky top-14 z-20 bg-[#FAF7F0]/95 backdrop-blur-sm border-y border-[#E8D9B8] py-2 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setMobilePane('segments')}
+            className={`min-h-[44px] px-3 text-xs font-bold transition-colors ${
+              mobilePane === 'segments' ? 'bg-[#0B3D2C] text-white' : 'bg-[#E8D9B8]/70 text-[#0B3D2C]'
+            }`}
+          >
+            Segments ({segments.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobilePane('desk')}
+            className={`min-h-[44px] px-3 text-xs font-bold transition-colors tabular-nums ${
+              mobilePane === 'desk' ? 'bg-[#0B3D2C] text-white' : 'bg-[#E8D9B8]/70 text-[#0B3D2C]'
+            }`}
+          >
+            Desk · Seg #{selectedSegment.idx}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => stepSegment(-1)}
+            disabled={currentPos === 0}
+            aria-label="Previous segment"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white border border-[#C9A86A] text-[#0B3D2C] disabled:opacity-40"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="text-xs font-mono tabular-nums px-1.5 text-[#57534E]">
+            {currentPos + 1}/{segments.length}
+          </span>
+          <button
+            type="button"
+            onClick={() => stepSegment(1)}
+            disabled={currentPos >= segments.length - 1}
+            aria-label="Next segment"
+            className="min-h-[44px] min-w-[44px] flex items-center justify-center bg-white border border-[#C9A86A] text-[#0B3D2C] disabled:opacity-40"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-w-0">
+        <div className={`lg:col-span-5 min-w-0 ${mobilePane === 'segments' ? 'block' : 'hidden lg:block'}`}>
           <SegmentList
             segments={segments}
             selectedIdx={selectedIdx}
-            onSelectSegment={(idx) => setSelectedIdx(idx)}
+            onSelectSegment={(idx) => handleSelectSegmentIdx(idx, true)}
             flags={flags}
             corrections={corrections}
             speakerRoles={speakerRoles}
@@ -360,41 +286,113 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           />
         </div>
 
-        {/* Right Column: Workspaces (7 cols) */}
-        <div className="lg:col-span-7 space-y-5">
-          {/* Dual-Pane Segment Workspace */}
-          <SegmentWorkspace
-            segment={selectedSegment}
-            recording={recording}
-            hasReviewer={hasReviewer}
-            speakerRoles={speakerRoles}
-            participants={participants}
-            onSaveEdit={handleSaveTextEdit}
-            onNotify={onNotify}
-          />
+        <div className={`lg:col-span-7 space-y-5 min-w-0 ${mobilePane === 'desk' ? 'block' : 'hidden lg:block'}`}>
+          <div className="bg-white border border-[#E8D9B8] p-4 sm:p-5">
+            <SegmentWorkspace
+              segment={selectedSegment}
+              recording={recording}
+              hasReviewer={hasReviewer}
+              speakerRoles={speakerRoles}
+              participants={participants}
+              flags={segmentFlags}
+              onSaveEdit={(newText, reason) => actions.handleSaveTextEdit(selectedSegment, newText, reason)}
+              onNotify={onNotify}
+              externalAudioRef={audioSync.audioRef}
+              playbackRate={audioSync.playbackRate}
+              onRateChange={audioSync.setRate}
+              onJumpToPassage={() => audioSync.jumpToSegment(selectedSegment, true)}
+              audioHandlers={audioSync.bindAudioHandlers}
+              onDirtyChange={setIsEditingDirty}
+            />
+          </div>
 
-          {/* AI Review Flags */}
-          <FlagList
-            flags={segmentFlags}
-            hasReviewer={hasReviewer}
-            onDecideFlag={handleDecideFlag}
-            onNotify={onNotify}
-          />
+          <section className="bg-white border border-[#E8D9B8]" aria-label="Verification sub-panels">
+            <div
+              role="tablist"
+              aria-label="Review desk verification panels"
+              className="flex flex-wrap border-b border-[#E8D9B8] bg-[#FAF7F0]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={deskTab === 'flags'}
+                onClick={() => setDeskTab('flags')}
+                className={`min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors border-b-2 whitespace-nowrap tabular-nums ${
+                  deskTab === 'flags'
+                    ? 'border-[#0B3D2C] bg-white text-[#0B3D2C]'
+                    : 'border-transparent text-[#57534E] hover:text-[#0B3D2C]'
+                }`}
+              >
+                Flags &amp; Guardrails ({segmentFlags.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={deskTab === 'speakers'}
+                onClick={() => setDeskTab('speakers')}
+                className={`min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors border-b-2 whitespace-nowrap tabular-nums ${
+                  deskTab === 'speakers'
+                    ? 'border-[#0B3D2C] bg-white text-[#0B3D2C]'
+                    : 'border-transparent text-[#57534E] hover:text-[#0B3D2C]'
+                }`}
+              >
+                Speakers &amp; Participants ({participants.length})
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={deskTab === 'history'}
+                onClick={() => setDeskTab('history')}
+                className={`min-h-[44px] px-4 py-2.5 text-xs sm:text-sm font-bold transition-colors border-b-2 whitespace-nowrap tabular-nums ${
+                  deskTab === 'history'
+                    ? 'border-[#0B3D2C] bg-white text-[#0B3D2C]'
+                    : 'border-transparent text-[#57534E] hover:text-[#0B3D2C]'
+                }`}
+              >
+                Audit History ({segmentHistory.length})
+              </button>
+            </div>
 
-          {/* Speaker Identity Assignment */}
-          <SpeakerParticipantAssigner
-            key={selectedSegment.speaker_label}
-            segment={selectedSegment}
-            participants={participants}
-            speakerRoles={speakerRoles}
-            currentRoleMapping={currentRoleMapping}
-            hasReviewer={hasReviewer}
-            onAssign={handleAssignSpeaker}
-            onNotify={onNotify}
-          />
+            <div className="p-4 sm:p-5">
+              {deskTab === 'flags' && (
+                <FlagList
+                  flags={segmentFlags}
+                  hasReviewer={hasReviewer}
+                  onDecideFlag={actions.handleDecideFlag}
+                  onNotify={onNotify}
+                />
+              )}
 
-          {/* Segment Correction History */}
-          <CorrectionHistory corrections={segmentHistory} />
+              {deskTab === 'speakers' && (
+                <div className="space-y-6">
+                  <SpeakerParticipantAssigner
+                    key={selectedSegment.speaker_label}
+                    segment={selectedSegment}
+                    participants={participants}
+                    speakerRoles={speakerRoles}
+                    currentRoleMapping={currentRoleMapping}
+                    hasReviewer={hasReviewer}
+                    onAssign={actions.handleAssignSpeaker}
+                    onNotify={onNotify}
+                  />
+                  <div className="border-t border-[#E8D9B8] pt-5">
+                    <ParticipantRegistry
+                      participants={participants}
+                      hasReviewer={hasReviewer}
+                      onRegister={actions.handleRegisterParticipant}
+                      onVerify={actions.handleVerifyParticipant}
+                      onDelete={actions.handleDeleteParticipant}
+                      onNotify={onNotify}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {deskTab === 'history' && (
+                <CorrectionHistory corrections={segmentHistory} />
+              )}
+            </div>
+          </section>
         </div>
       </div>
     </div>

@@ -97,7 +97,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
             disabled={!hasReviewer}
             placeholder="e.g. Jane Wanjiku"
             maxLength={120}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
 
@@ -110,7 +110,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           >
             {ASSIGNABLE_ROLES.map((r) => (
               <option key={r} value={r}>
@@ -128,7 +128,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
             value={designation}
             onChange={(e) => setDesignation(e.target.value)}
             disabled={!hasReviewer || !isWitnessRole}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-50"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-50"
           >
             <option value="">None</option>
             {WITNESS_DESIGNATIONS.map((d) => (
@@ -150,7 +150,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
             disabled={!hasReviewer}
             placeholder="e.g. Counsel holding brief for the accused"
             maxLength={300}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
       </div>
@@ -159,7 +159,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         type="button"
         onClick={handleRegister}
         disabled={!hasReviewer}
-        className={`px-4 py-2 text-sm font-bold transition-colors ${
+        className={`min-h-[44px] w-full sm:w-auto px-4 py-2 text-sm font-bold transition-colors ${
           hasReviewer
             ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
             : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -177,7 +177,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
           participants.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base border-b border-[#E8D9B8]/60 pb-2.5"
             >
               <div className="min-w-0">
                 <div className="font-bold text-[#0B3D2C] truncate">
@@ -198,7 +198,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
                     type="button"
                     onClick={() => onVerify(p)}
                     disabled={!hasReviewer}
-                    className="text-xs font-bold uppercase tracking-wider px-2.5 py-1.5 bg-emerald-100/80 text-[#137333] hover:bg-emerald-100 disabled:opacity-50"
+                    className="min-h-[44px] text-xs font-bold uppercase tracking-wider px-3 py-1.5 bg-emerald-100/80 text-[#137333] hover:bg-emerald-100 disabled:opacity-50"
                   >
                     Verify Identity
                   </button>
@@ -209,7 +209,7 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
                   disabled={!hasReviewer}
                   aria-label={`Remove ${p.full_name}`}
                   title={`Remove ${p.full_name}`}
-                  className="p-1.5 bg-red-50 hover:bg-red-100 text-[#B91C1C] disabled:opacity-50"
+                  className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2 bg-red-50 hover:bg-red-100 text-[#B91C1C] disabled:opacity-50"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>

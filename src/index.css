@@ -23,6 +23,10 @@
     font-family: "Futura", "Futura PT", "Jost", "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
   }
 
+  html, body {
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--cream-bg);
     color: var(--text-dark);

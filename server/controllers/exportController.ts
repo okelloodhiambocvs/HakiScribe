@@ -5,7 +5,8 @@ import { ExportRepo } from '../db/repositories/exportRepo';
 import { SegmentRepo } from '../db/repositories/segmentRepo';
 import { generateWonderSummary } from '../integrations/meta/wonderSummary';
 import { ApiResponse, ExportDocument } from '../../shared/types';
-import { parseIdParam, parseStringParam } from '../utils/params';
+import { parseIdParam } from '../utils/params';
+import { sanitizeDocxFilename, sanitizeSingleLine } from '../utils/sanitize';
 
 export class ExportController {
   static async generateSummary(
@@ -14,6 +15,10 @@ export class ExportController {
   ): Promise<void> {
     try {
       const recordingId = parseIdParam(req.params.id);
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
       const segments = SegmentRepo.getByRecordingId(recordingId);
       if (segments.length === 0) {
         res.status(400).json({
@@ -40,7 +45,11 @@ export class ExportController {
   static async generateDocx(req: Request, res: Response<ApiResponse<ExportDocument>>): Promise<void> {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const reviewer = (req.body.reviewer || '').trim();
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
 
       const { exportDoc } = await ExportService.generateDraftDocx(recordingId, reviewer);
       res.json({ success: true, data: exportDoc });
@@ -51,22 +60,31 @@ export class ExportController {
 
   static getLatest(req: Request, res: Response<ApiResponse<ExportDocument | null>>): void {
     const recordingId = parseIdParam(req.params.id);
+    if (recordingId <= 0) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+      return;
+    }
     const latest = ExportRepo.getLatestByRecordingId(recordingId);
     res.json({ success: true, data: latest });
   }
 
   static downloadFile(req: Request, res: Response): void {
     try {
-      const filename = parseStringParam(req.params.filename);
-      const filePath = ExportService.getExportFilePath(filename);
+      const safeName = sanitizeDocxFilename(req.params.filename);
+      if (!safeName) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_FILENAME', message: 'Invalid export filename.' } });
+        return;
+      }
+      const filePath = ExportService.getExportFilePath(safeName);
 
       if (!fs.existsSync(filePath)) {
         res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Exported file not found.' } });
         return;
       }
 
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
       fs.createReadStream(filePath).pipe(res);
     } catch (err: any) {
       res.status(500).json({ success: false, error: { code: 'DOWNLOAD_FAILED', message: err.message } });

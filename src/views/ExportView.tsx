@@ -6,6 +6,7 @@ import { generateDocxBlob } from '../services/docxExport';
 import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
 import { resolveSegmentSpeaker } from '../../shared/participants';
+import { MetricsSummaryGrid } from '../components/export/MetricsSummaryGrid';
 
 interface ExportViewProps {
   reviewer: string;
@@ -33,10 +34,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
   onNotify,
 }) => {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [generatedDoc, setGeneratedDoc] = useState<{
-    blob: Blob;
-    filename: string;
-  } | null>(null);
+  const [generatedDoc, setGeneratedDoc] = useState<{ blob: Blob; filename: string } | null>(null);
   const [summaryEn, setSummaryEn] = useState<string | null>(null);
   const [summarySw, setSummarySw] = useState<string | null>(null);
   const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
@@ -80,7 +78,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToUpload}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Upload
         </button>
@@ -96,7 +94,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
         <button
           type="button"
           onClick={onNavigateToTranscribe}
-          className="px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
+          className="min-h-[44px] px-5 py-2.5 bg-[#0B3D2C] text-[#FAF7F0] font-bold text-sm hover:bg-[#082E21]"
         >
           Go to Transcribe
         </button>
@@ -114,7 +112,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
 
   const handleGenerateDocx = async () => {
     if (!hasReviewer) {
-      notify('Enter your reviewer name in the left panel to generate a draft.', 'warning');
+      notify('Enter your reviewer name in the navigation menu to generate a draft.', 'warning');
       return;
     }
 
@@ -189,10 +187,6 @@ export const ExportView: React.FC<ExportViewProps> = ({
     }
   };
 
-  const handlePrintDraft = () => {
-    window.print();
-  };
-
   const handleDownload = () => {
     if (!generatedDoc) return;
     const url = URL.createObjectURL(generatedDoc.blob);
@@ -203,34 +197,6 @@ export const ExportView: React.FC<ExportViewProps> = ({
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-  };
-
-  const renderMetric = (name: string, envelope: any) => {
-    if (!envelope || !envelope.values || Object.keys(envelope.values).length === 0) {
-      return (
-        <div className="text-base space-y-0.5">
-          <strong className="text-[#0B3D2C] block">{name}</strong>
-          <span className="text-gray-500 italic">Not available: {envelope?.reason || 'Pending calculation'}</span>
-        </div>
-      );
-    }
-
-    const valueStr = Object.entries(envelope.values)
-      .map(([k, v]) => `${k}=${v}`)
-      .join(', ');
-
-    return (
-      <div className="text-base space-y-1">
-        <div className="flex items-center justify-between gap-2">
-          <strong className="text-[#0B3D2C]">{name}</strong>
-          <span className="font-mono text-xs text-gray-500">n={envelope.sample_size}</span>
-        </div>
-        <div className="font-mono text-base font-bold text-[#1F2A24]">
-          {valueStr}
-        </div>
-        <p className="text-sm text-gray-500 leading-normal">{envelope.how_computed}</p>
-      </div>
-    );
   };
 
   return (
@@ -248,26 +214,11 @@ export const ExportView: React.FC<ExportViewProps> = ({
 
       {!hasReviewer && (
         <div className="text-base font-semibold text-amber-900">
-          Enter your reviewer name in the sidebar to generate a draft.
+          Enter your reviewer name in the sidebar or menu to generate a draft.
         </div>
       )}
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h3 className="text-lg font-bold text-[#0B3D2C]">
-            Accuracy Information &amp; Metrics
-          </h3>
-          <span className="text-sm text-gray-500">Computed from session audit trail</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {renderMetric('Transcript revisions (Initial vs reviewed)', metrics.ai_vs_reviewed)}
-          {renderMetric('Accuracy vs reference', metrics.reference)}
-          {renderMetric('Speaker attribution', metrics.speaker)}
-          {renderMetric('Traceability completeness', metrics.traceability)}
-          {renderMetric('Review time recorded', metrics.review_time)}
-        </div>
-      </div>
+      <MetricsSummaryGrid metrics={metrics} />
 
       {unresolvedFlags.length > 0 && (
         <div className="text-base space-y-2">
@@ -288,9 +239,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
       )}
 
       <div className="space-y-6">
-        <h3 className="text-lg font-bold text-[#0B3D2C]">
-          Your Document Draft
-        </h3>
+        <h3 className="text-lg font-bold text-[#0B3D2C]">Your Document Draft</h3>
 
         <div className="space-y-3">
           <div className="space-y-1 text-base">
@@ -307,7 +256,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
               type="button"
               onClick={handleGenerateDocx}
               disabled={!hasReviewer || isGenerating}
-              className={`w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
+              className={`min-h-[44px] w-full sm:w-auto px-6 py-2.5 font-bold text-sm transition-colors ${
                 hasReviewer && !isGenerating
                   ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
                   : 'bg-stone-200 text-stone-400 cursor-not-allowed'
@@ -320,7 +269,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
               <button
                 type="button"
                 onClick={handleDownload}
-                className="w-full sm:w-auto px-6 py-2.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors"
+                className="min-h-[44px] w-full sm:w-auto px-6 py-2.5 bg-[#137333] hover:bg-[#0e5726] text-white font-bold text-sm transition-colors break-all"
               >
                 Download ({generatedDoc.filename})
               </button>
@@ -330,7 +279,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
               type="button"
               onClick={handleGenerateSummary}
               disabled={isGeneratingSummary}
-              className={`w-full sm:w-auto px-5 py-2.5 font-bold text-sm border border-[#0B3D2C] transition-colors ${
+              className={`min-h-[44px] w-full sm:w-auto px-5 py-2.5 font-bold text-sm border border-[#0B3D2C] transition-colors ${
                 isGeneratingSummary
                   ? 'bg-stone-100 text-stone-400 cursor-wait'
                   : 'bg-white hover:bg-[#FAF7F0] text-[#0B3D2C]'
@@ -341,10 +290,10 @@ export const ExportView: React.FC<ExportViewProps> = ({
 
             <button
               type="button"
-              onClick={handlePrintDraft}
+              onClick={() => window.print()}
               aria-label="Print or Save as PDF"
               title="Print or Save as PDF"
-              className="p-2.5 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center p-2.5 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] transition-colors"
             >
               <Printer className="w-5 h-5" />
             </button>
@@ -353,9 +302,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
           <div className="text-base space-y-1.5">
-            <span className="font-bold text-[#0B3D2C] block">
-              Appendix D: Plain-Language Summary (EN)
-            </span>
+            <span className="font-bold text-[#0B3D2C] block">Appendix D: Plain-Language Summary (EN)</span>
             <p className="text-sm text-amber-800 italic font-semibold">
               Plain-language orientation summary only; not legal advice and not an official court record.
             </p>
@@ -365,9 +312,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
           </div>
 
           <div className="text-base space-y-1.5">
-            <span className="font-bold text-[#0B3D2C] block">
-              Kiambatisho D: Muhtasari wa Lugha Rahisi (SW)
-            </span>
+            <span className="font-bold text-[#0B3D2C] block">Kiambatisho D: Muhtasari wa Lugha Rahisi (SW)</span>
             <p className="text-sm text-amber-800 italic font-semibold">
               Muhtasari wa uelewa tu; hii si ushauri wa kisheria wala rekodi rasmi ya mahakama.
             </p>

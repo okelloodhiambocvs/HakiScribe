@@ -1,4 +1,4 @@
-﻿import { Router, Request, Response } from 'express';
+import { Router, Request, Response } from 'express';
 import { authRouter } from './authRoutes';
 import { sessionRouter } from './sessionRoutes';
 import { audioRouter } from './audioRoutes';
@@ -56,6 +56,8 @@ apiRouter.get('/', (_req: Request, res: Response) => {
         'GET /api/v1/audit/events',
         'GET /api/v1/audit/ledger',
         'GET /api/v1/audit/health',
+        'GET /api/v1/audit/diagnostics/scenarios',
+        'POST /api/v1/audit/diagnostics',
       ],
     },
   });

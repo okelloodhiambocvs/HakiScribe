@@ -32,7 +32,7 @@ export const Stepper: React.FC<StepperProps> = ({
               type="button"
               disabled={!s.enabled}
               onClick={() => onSelectStep(s.id)}
-              className={`flex items-center justify-center px-3 py-2.5 font-bold text-sm transition-colors duration-150 ${
+              className={`min-h-[44px] flex items-center justify-center px-3 py-2.5 font-bold text-sm transition-colors duration-150 ${
                 isActive
                   ? 'bg-[#0B3D2C] text-[#FAF7F0]'
                   : s.enabled

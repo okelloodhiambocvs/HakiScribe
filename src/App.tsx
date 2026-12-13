@@ -12,6 +12,7 @@ import { LiveView } from './views/LiveView';
 import { HistoryView } from './views/HistoryView';
 import { AboutView } from './views/AboutView';
 import { HowItWorksView } from './views/HowItWorksView';
+import { FaqView } from './views/FaqView';
 import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping, Step } from './types';
 import { AppStorage } from './services/storage';
 import { ApiClient } from './services/apiClient';
@@ -33,6 +34,7 @@ export const App: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<Step>('dashboard');
   const [showAbout, setShowAbout] = useState(false);
   const [showHowItWorks, setShowHowItWorks] = useState(false);
+  const [showFaq, setShowFaq] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const addToast = useCallback(
@@ -164,27 +166,37 @@ export const App: React.FC = () => {
         onNavigate={(step) => {
           setShowAbout(false);
           setShowHowItWorks(false);
+          setShowFaq(false);
           setCurrentStep(step);
         }}
         onOpenAbout={() => {
           setShowAbout(true);
           setShowHowItWorks(false);
+          setShowFaq(false);
         }}
         onOpenHowItWorks={() => {
           setShowHowItWorks(true);
           setShowAbout(false);
+          setShowFaq(false);
+        }}
+        onOpenFaq={() => {
+          setShowFaq(true);
+          setShowAbout(false);
+          setShowHowItWorks(false);
         }}
         hasRecording={hasRecording}
         hasTranscript={hasTranscript}
       />
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col min-w-0 max-w-6xl mx-auto px-4 md:px-8 py-6">
+      <main className="flex-1 flex flex-col w-full min-w-0 max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6">
         {/* Takeover Views */}
         {showAbout ? (
           <AboutView onBack={() => setShowAbout(false)} />
         ) : showHowItWorks ? (
           <HowItWorksView onBack={() => setShowHowItWorks(false)} />
+        ) : showFaq ? (
+          <FaqView onBack={() => setShowFaq(false)} />
         ) : (
           <>
             {/* 4-Step Stepper (active during sequential transcription pipeline) */}

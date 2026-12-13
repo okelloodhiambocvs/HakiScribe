@@ -99,7 +99,7 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer || participants.length === 0}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-60"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-60"
           >
             <option value="">Unidentified - clear assignment</option>
             {participants.map((p) => (
@@ -128,13 +128,13 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="w-full px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
           />
         </div>
       </div>
 
       {selectedParticipant && (
-        <label className="flex items-start gap-2 text-base font-semibold text-[#0B3D2C] cursor-pointer">
+        <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-base font-semibold text-[#0B3D2C] cursor-pointer">
           <input
             type="checkbox"
             checked={confirmed}
@@ -143,7 +143,7 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
               setValidationError(null);
             }}
             disabled={!hasReviewer}
-            className="mt-1 text-[#0B3D2C] focus:ring-[#C9A86A]"
+            className="mt-1 w-5 h-5 shrink-0 text-[#0B3D2C] focus:ring-[#C9A86A]"
           />
           <span>
             I confirm that the voice labeled "{segment.speaker_label}" belongs to{' '}
@@ -153,12 +153,12 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
         </label>
       )}
 
-      <div className="pt-1 flex items-center justify-between">
+      <div className="pt-1 flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"
           onClick={handleAssign}
           disabled={!hasReviewer}
-          className={`px-4 py-2 text-sm font-bold transition-colors ${
+          className={`min-h-[44px] w-full sm:w-auto px-4 py-2 text-sm font-bold transition-colors ${
             hasReviewer
               ? 'bg-[#0B3D2C] hover:bg-[#082E21] text-[#FAF7F0]'
               : 'bg-stone-200 text-stone-400 cursor-not-allowed'

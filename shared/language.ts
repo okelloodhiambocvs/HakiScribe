@@ -29,6 +29,7 @@ const SWAHILI_TOKENS = new Set([
   'jina', 'langu', 'lako', 'lake', 'umri', 'kazi', 'nyumba', 'barabara',
   'duka', 'gari', 'simu', 'pesa', 'shilingi', 'namba', 'nambari', 'jinai',
   'madai', 'ardhi', 'familia', 'watoto', 'ndugu', 'rafiki', 'jirani',
+  'rufaa', 'kiapo', 'shauri', 'hakika', 'tayari', 'upande', 'jamhuri',
 ]);
 
 const SHENG_TOKENS = new Set([
@@ -43,7 +44,8 @@ const SHENG_TOKENS = new Set([
   'saka', 'cheza', 'hepa', 'ingia', 'toka', 'chorea', 'wacha', 'acha',
   'bonga', 'show', 'ambia', 'skiza', 'sikiza', 'chill', 'fika', 'ishia',
   'kula', 'piga', 'shika', 'kamata', 'fungwa', 'toklezea', 'potea',
-  'kwa ground', 'si unajua', 'ni aje', 'niko', 'tuko', 'wako', 'ako',
+  'niko', 'tuko', 'wako', 'ako', 'ngata', 'msoto', 'riba', 'mchongoano',
+  'doba', 'mchizi', 'chokora', 'matha', 'faza', 'feva', 'sanaa', 'kasheshe',
 ]);
 
 const ENGLISH_MARKERS = new Set([
@@ -63,8 +65,9 @@ const ENGLISH_MARKERS = new Set([
   'i', 'you', 'we', 'he', 'she', 'it', 'me', 'him', 'her', 'us', 'them',
   'my', 'our', 'his', 'a', 'an', 'to', 'of', 'in', 'on', 'for', 'at', 'by',
   'as', 'no', 'yes', 'or', 'but', 'if', 'so', 'do', 'did', 'does', 'be',
-  'can', 'may', 'will', 'had', 'here', 'what', 'when', 'where', 'who', 'why',
-  'how', 'said', 'went', 'came', 'saw', 'asked', 'told', 'went', 'take', 'took',
+  'can', 'may', 'had', 'here', 'what', 'when', 'where', 'who', 'why',
+  'how', 'said', 'went', 'came', 'asked', 'told', 'take', 'took', 'station',
+  'surety', 'bond', 'remand', 'appeal', 'application', 'misc', 'criminal',
 ]);
 
 const GLOSSARY_DICTIONARY: Array<{
@@ -74,7 +77,6 @@ const GLOSSARY_DICTIONARY: Array<{
   englishGloss: string;
   swahiliGloss: string;
 }> = [
-  // Sheng courtroom / street testimony vocabulary
   { pattern: /\bmakarao\b/gi, term: 'makarao', language: 'sheng', englishGloss: 'police officers', swahiliGloss: 'maafisa wa polisi' },
   { pattern: /\bkarao\b/gi, term: 'karao', language: 'sheng', englishGloss: 'police officer', swahiliGloss: 'afisa wa polisi' },
   { pattern: /\bmboka\b/gi, term: 'mboka', language: 'sheng', englishGloss: 'work / employment / hustle', swahiliGloss: 'kazi / shughuli' },
@@ -100,8 +102,9 @@ const GLOSSARY_DICTIONARY: Array<{
   { pattern: /\b(maze|manze)\b/gi, term: 'maze/manze', language: 'sheng', englishGloss: 'colloquial emphasis ("honestly / man")', swahiliGloss: 'msemo wa msisitizo' },
   { pattern: /\bkwa ground\b/gi, term: 'kwa ground', language: 'sheng', englishGloss: 'at the scene / in reality on site', swahiliGloss: 'mahali pa tukio / hali halisi' },
   { pattern: /\bmzinga\b/gi, term: 'mzinga', language: 'sheng', englishGloss: 'bottle (often alcohol)', swahiliGloss: 'chupa' },
+  { pattern: /\bmathree\b/gi, term: 'mathree', language: 'sheng', englishGloss: 'public commuter minibus (matatu)', swahiliGloss: 'matatu / gari la abiria' },
+  { pattern: /\bkibandaski\b/gi, term: 'kibandaski', language: 'sheng', englishGloss: 'small roadside food kiosk', swahiliGloss: 'kibanda cha chakula' },
 
-  // Kiswahili courtroom & testimony terms
   { pattern: /\bmheshimiwa\b/gi, term: 'Mheshimiwa', language: 'sw', englishGloss: 'Your Honour / Honourable Magistrate or Judge', swahiliGloss: 'Mheshimiwa Hakimu au Jaji' },
   { pattern: /\bmshtakiwa\b/gi, term: 'mshtakiwa', language: 'sw', englishGloss: 'the accused person', swahiliGloss: 'mtu anayeshtakiwa' },
   { pattern: /\bmlalamishi\b/gi, term: 'mlalamishi', language: 'sw', englishGloss: 'the complainant', swahiliGloss: 'mtoa malalamiko' },
@@ -119,6 +122,7 @@ const GLOSSARY_DICTIONARY: Array<{
   { pattern: /\bnaomba\b/gi, term: 'naomba', language: 'sw', englishGloss: 'I request / apply for', swahiliGloss: 'naomba' },
   { pattern: /\bsi kweli\b/gi, term: 'si kweli', language: 'sw', englishGloss: 'it is not true (denial)', swahiliGloss: 'si kweli' },
   { pattern: /\bkelele\b/gi, term: 'kelele', language: 'sw', englishGloss: 'noise / shouting / commotion', swahiliGloss: 'kelele' },
+  { pattern: /\brufaa\b/gi, term: 'rufaa', language: 'sw', englishGloss: 'appeal', swahiliGloss: 'rufaa ya mahakama' },
 ];
 
 export function detectSegmentLanguage(text: string): string {

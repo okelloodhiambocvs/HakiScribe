@@ -2,38 +2,105 @@ import 'dotenv/config';
 /**
  * Meta Model API client configuration and request dispatcher.
  * Kept strictly server-side: META_API_KEY / MODEL_API_KEY is never exposed to the client.
- *
- * Verified against official docs (https://dev.meta.ai/docs):
- * - Base URL: https://api.meta.ai/v1 (OpenAI-compatible)
- * - Auth: `Authorization: Bearer <key>` header (keys start with `LLM_...`).
- *   Exception: the realtime ASR WebSocket authenticates inside the handshake
- *   frame, NOT via the HTTP Authorization header (which that endpoint ignores).
- * - Chat Completions serves muse-spark-* AND muse-wonder-1.0 on the same
- *   endpoint: POST /v1/chat/completions with { model, messages, ... }.
- * - Responses are OpenAI-style envelopes: { choices: [{ message: { content } }] }.
- *   Structured JSON must be extracted from choices[0].message.content.
  */
 
 export const META_API_CONFIG = {
   baseUrl: (process.env.META_API_BASE || 'https://api.meta.ai/v1').replace(/\/$/, ''),
   realtimeWsUrl: process.env.META_REALTIME_WS || 'wss://api.meta.ai/v1/asr/realtime',
-  // Accept the documented env name (MODEL_API_KEY) as well as our alias.
   apiKey: process.env.META_API_KEY || process.env.MODEL_API_KEY || '',
   voiceModel: process.env.META_VOICE_MODEL || 'muse-voice-transcribe-1.0',
   sparkModel: process.env.META_SPARK_MODEL || 'muse-spark-1.3',
   wonderModel: process.env.META_WONDER_MODEL || 'muse-wonder-1.0',
 };
 
+const PLACEHOLDER_KEY_PATTERNS = [
+  /^your[_-]?meta[_-]?api[_-]?key$/i,
+  /^your[_-]?api[_-]?key$/i,
+  /^replace[_-]?me$/i,
+  /^changeme$/i,
+  /^placeholder$/i,
+  /^<.*>$/,
+];
+
+export function isValidApiKeyValue(val?: string | null): boolean {
+  if (!val || typeof val !== 'string') return false;
+  const trimmed = val.trim();
+  if (trimmed.length < 6) return false;
+  return !PLACEHOLDER_KEY_PATTERNS.some((re) => re.test(trimmed));
+}
+
 export function metaKeySource(): 'META_API_KEY' | 'MODEL_API_KEY' | null {
-  if (process.env.META_API_KEY && process.env.META_API_KEY.trim().length > 0) return 'META_API_KEY';
-  if (process.env.MODEL_API_KEY && process.env.MODEL_API_KEY.trim().length > 0) return 'MODEL_API_KEY';
-  // Test harnesses may inject the key directly on the config object.
-  if (META_API_CONFIG.apiKey && META_API_CONFIG.apiKey.trim().length > 0) return 'META_API_KEY';
+  if (isValidApiKeyValue(process.env.META_API_KEY)) return 'META_API_KEY';
+  if (isValidApiKeyValue(process.env.MODEL_API_KEY)) return 'MODEL_API_KEY';
+  if (isValidApiKeyValue(META_API_CONFIG.apiKey)) return 'META_API_KEY';
   return null;
+}
+
+export function getActiveMetaApiKey(): string {
+  if (isValidApiKeyValue(process.env.META_API_KEY)) {
+    return process.env.META_API_KEY!.trim();
+  }
+  if (isValidApiKeyValue(process.env.MODEL_API_KEY)) {
+    return process.env.MODEL_API_KEY!.trim();
+  }
+  if (isValidApiKeyValue(META_API_CONFIG.apiKey)) {
+    return META_API_CONFIG.apiKey.trim();
+  }
+  return '';
 }
 
 export function isMetaConfigured(): boolean {
   return metaKeySource() !== null;
+}
+
+export function validateMetaConfiguration() {
+  const baseUrl = (process.env.META_API_BASE || META_API_CONFIG.baseUrl).trim().replace(/\/$/, '');
+  const realtimeWsUrl = (process.env.META_REALTIME_WS || META_API_CONFIG.realtimeWsUrl).trim();
+  const models = {
+    voice: (process.env.META_VOICE_MODEL || META_API_CONFIG.voiceModel).trim(),
+    spark: (process.env.META_SPARK_MODEL || META_API_CONFIG.sparkModel).trim(),
+    wonder: (process.env.META_WONDER_MODEL || META_API_CONFIG.wonderModel).trim(),
+  };
+
+  const issues: string[] = [];
+  if (!/^https?:\/\/[^/\s]+/i.test(baseUrl)) {
+    issues.push('META_API_BASE must be a valid http(s) URL.');
+  }
+  if (!/^wss?:\/\/[^/\s]+/i.test(realtimeWsUrl)) {
+    issues.push('META_REALTIME_WS must be a valid ws(s) URL.');
+  }
+  if (!models.voice || !models.spark || !models.wonder) {
+    issues.push('Meta voice, spark, and wonder model identifiers must be non-empty.');
+  }
+
+  const keySource = metaKeySource();
+  const configured = keySource !== null;
+  return {
+    valid: issues.length === 0,
+    configured,
+    keySource,
+    issues,
+    baseUrl,
+    realtimeWsUrl,
+    models,
+  };
+}
+
+export function getMetaRuntimeStatus() {
+  const validation = validateMetaConfiguration();
+  return {
+    configured: validation.configured,
+    configValid: validation.valid,
+    configIssues: validation.issues,
+    keySource: validation.keySource,
+    baseUrl: validation.baseUrl,
+    realtimeWsUrl: validation.realtimeWsUrl,
+    models: validation.models,
+    multilingualProfile: {
+      languages: ['English', 'Kiswahili', 'Kenyan Sheng (Code-Switched)'],
+      asrBiasMode: 'DIARIZATION + Kenyan court glossary prompts',
+    },
+  };
 }
 
 export interface MetaApiResult<T> {
@@ -50,9 +117,20 @@ export async function postMetaApi<T>(
   isMultipart = false
 ): Promise<MetaApiResult<T>> {
   const start = Date.now();
-  const url = `${META_API_CONFIG.baseUrl}${endpoint}`;
+  const validation = validateMetaConfiguration();
+  const url = `${validation.baseUrl}${endpoint}`;
+  const activeKey = getActiveMetaApiKey();
 
-  if (!isMetaConfigured()) {
+  if (!validation.valid) {
+    return {
+      ok: false,
+      status: 400,
+      error: `Invalid Meta API endpoint configuration: ${validation.issues.join(' ')}`,
+      latencyMs: Date.now() - start,
+    };
+  }
+
+  if (!validation.configured || !activeKey) {
     return {
       ok: false,
       status: 401,
@@ -62,7 +140,7 @@ export async function postMetaApi<T>(
   }
 
   const headers: Record<string, string> = {
-    Authorization: `Bearer ${META_API_CONFIG.apiKey}`,
+    Authorization: `Bearer ${activeKey}`,
   };
 
   if (!isMultipart) {
@@ -74,7 +152,7 @@ export async function postMetaApi<T>(
       method: 'POST',
       headers,
       body: isMultipart ? body : JSON.stringify(body),
-      signal: AbortSignal.timeout(60000), // 60s timeout
+      signal: AbortSignal.timeout(60000),
     });
 
     const latencyMs = Date.now() - start;
@@ -95,7 +173,6 @@ export async function postMetaApi<T>(
   }
 }
 
-/** OpenAI-compatible Chat Completions response envelope (subset we use). */
 export interface MetaChatCompletionResponse {
   id?: string;
   model?: string;
@@ -105,10 +182,6 @@ export interface MetaChatCompletionResponse {
   }>;
 }
 
-/**
- * Extract the assistant's text content from a Chat Completions envelope.
- * Returns null when the envelope has no usable content (never throws).
- */
 export function extractChatContent(response: unknown): string | null {
   if (!response || typeof response !== 'object') return null;
   const choices = (response as MetaChatCompletionResponse).choices;
@@ -118,10 +191,6 @@ export function extractChatContent(response: unknown): string | null {
   return content;
 }
 
-/**
- * Parse a JSON object out of model text. Handles raw JSON as well as
- * ```json fenced blocks. Returns null on any parse failure (never throws).
- */
 export function parseModelJson<T>(content: string): T | null {
   const trimmed = content.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)\s*```/i);
@@ -143,11 +212,6 @@ export interface ChatJsonRequest {
   maxTokens?: number;
 }
 
-/**
- * Call POST /chat/completions with response_format json_schema and return the
- * parsed JSON payload from the response envelope. Uses the documented
- * `developer` role for instructions (highest precedence) plus a `user` message.
- */
 export async function chatCompletionJson<T>(req: ChatJsonRequest): Promise<
   MetaApiResult<T> & { rawContent?: string }
 > {

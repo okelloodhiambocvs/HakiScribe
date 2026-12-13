@@ -5,6 +5,7 @@ import { SessionService } from '../services/sessionService';
 import { TranscriptionService } from '../services/transcriptionService';
 import { ApiResponse, RecordingSession, Transcript } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
+import { sanitizeSingleLine } from '../utils/sanitize';
 
 export class AudioController {
   static upload(req: Request, res: Response<ApiResponse<RecordingSession>>): void {
@@ -14,12 +15,12 @@ export class AudioController {
         return;
       }
 
-      const reviewer = (req.body.reviewer || '').trim();
-      const attestation = req.body.synthetic_attestation === 'true' || req.body.synthetic_attestation === true;
+      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const attestation = req.body?.synthetic_attestation === 'true' || req.body?.synthetic_attestation === true;
 
       const validated = AudioService.validateAudioFile(req.file);
       const session = SessionService.createSession({
-        filename: validated.filename,
+        filename: sanitizeSingleLine(validated.filename, 200) || 'court_audio.wav',
         storedPath: validated.storedPath,
         sha256: validated.sha256,
         sizeBytes: validated.sizeBytes,
@@ -38,6 +39,10 @@ export class AudioController {
   static stream(req: Request, res: Response): void {
     try {
       const recordingId = parseIdParam(req.params.id);
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
       const session = SessionService.getSession(recordingId);
       const safePath = AudioService.resolveSafeAudioPath(session.stored_path);
 
@@ -51,6 +56,7 @@ export class AudioController {
       const contentType = AudioService.getMimeType(safePath);
       const rangeHeader = req.headers.range;
 
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Accept-Ranges', 'bytes');
       res.setHeader('Content-Type', contentType);
       res.setHeader('Cache-Control', 'private, max-age=3600');
@@ -87,7 +93,11 @@ export class AudioController {
   static async transcribe(req: Request, res: Response<ApiResponse<Transcript>>): Promise<void> {
     try {
       const recordingId = parseIdParam(req.params.id);
-      const forceMock = req.body.forceMock === true || req.body.forceMock === 'true';
+      if (recordingId <= 0) {
+        res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
+        return;
+      }
+      const forceMock = req.body?.forceMock === true || req.body?.forceMock === 'true';
 
       const transcript = await TranscriptionService.transcribeSession(recordingId, forceMock);
       res.json({ success: true, data: transcript });

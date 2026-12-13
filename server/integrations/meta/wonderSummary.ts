@@ -1,6 +1,6 @@
 import { TranscriptSegment } from '../../../shared/types';
 import { detectSegmentLanguage, extractKenyanGlossaryMatches } from '../../../shared/language';
-import { chatCompletionJson, isMetaConfigured, META_API_CONFIG } from './metaClient';
+import { chatCompletionJson, getMetaRuntimeStatus, isMetaConfigured } from './metaClient';
 import { AuditRepo } from '../../db/repositories/auditRepo';
 
 export const WONDER_DISCLAIMER_EN =
@@ -128,11 +128,13 @@ export async function generateWonderSummary(
   segments: TranscriptSegment[],
   forceMock = false
 ): Promise<WonderSummaryResult> {
-  const attemptedReal = !forceMock && isMetaConfigured();
+  const runtime = getMetaRuntimeStatus();
+  const activeWonderModel = runtime.models.wonder;
+  const attemptedReal = !forceMock && isMetaConfigured() && runtime.configValid;
 
   if (attemptedReal) {
     const result = await chatCompletionJson<{ summary_en: string; summary_sw: string }>({
-      model: META_API_CONFIG.wonderModel,
+      model: activeWonderModel,
       developer: WONDER_DEVELOPER_PROMPT,
       user: `Summarise the following court proceeding transcript as JSON with "summary_en" and "summary_sw" fields:\n\n${buildTranscriptInput(segments)}`,
       schemaName: 'ProceedingOrientationSummary',
@@ -142,8 +144,8 @@ export async function generateWonderSummary(
     if (result.ok && result.data && result.data.summary_en && result.data.summary_sw) {
       AuditRepo.logApiCall({
         timestamp: new Date().toISOString(),
-        service: META_API_CONFIG.wonderModel,
-        model: META_API_CONFIG.wonderModel,
+        service: activeWonderModel,
+        model: activeWonderModel,
         endpoint: '/chat/completions',
         status: 'SUCCESS',
         duration_ms: result.latencyMs,
@@ -153,7 +155,7 @@ export async function generateWonderSummary(
       return {
         summaryEn: result.data.summary_en,
         summarySw: result.data.summary_sw,
-        model: META_API_CONFIG.wonderModel,
+        model: activeWonderModel,
       };
     }
 
@@ -161,8 +163,8 @@ export async function generateWonderSummary(
     console.warn('Meta Wonder call failed; using transcript-grounded bilingual fallback:', realError);
     AuditRepo.logApiCall({
       timestamp: new Date().toISOString(),
-      service: META_API_CONFIG.wonderModel,
-      model: META_API_CONFIG.wonderModel,
+      service: activeWonderModel,
+      model: activeWonderModel,
       endpoint: '/chat/completions',
       status: 'FAILED',
       duration_ms: result.latencyMs,
@@ -173,7 +175,7 @@ export async function generateWonderSummary(
   if (!attemptedReal) {
     AuditRepo.logApiCall({
       timestamp: new Date().toISOString(),
-      service: META_API_CONFIG.wonderModel,
+      service: activeWonderModel,
       model: 'muse-wonder-mock',
       endpoint: '/chat/completions',
       status: 'MOCK',
