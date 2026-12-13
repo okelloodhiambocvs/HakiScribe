@@ -58,22 +58,22 @@ const AFFECTED_GROUPS = [
 export const AboutChapters: React.FC = () => {
   return (
     <>
-      <section className="bg-white p-6 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10 items-center">
+      <section className="bg-white p-4 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-10 items-center">
         <div className="lg:col-span-7 space-y-5">
           <div>
             <h2 className="text-2xl font-bold text-[#0B3D2C]">The Problem</h2>
-            <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+            <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
               Justice delayed is justice denied - and in Kenyan courts, delay often starts with the transcript.
             </p>
           </div>
           <div className="space-y-4">
             {PROBLEM_SECTIONS.map((item) => (
-              <p key={item.title} className="text-base text-[#1F2A24] leading-relaxed">
+              <p key={item.title} className="text-sm text-[#1F2A24] leading-relaxed">
                 <strong className="text-[#0B3D2C]">{item.title}:</strong> {item.text}
               </p>
             ))}
           </div>
-          <p className="text-base text-[#57534E] leading-relaxed pt-1">
+          <p className="text-sm text-[#57534E] leading-relaxed pt-1">
             <strong className="text-[#0B3D2C]">Affected across Kenya's legal system:</strong>{' '}
             {AFFECTED_GROUPS.join(' / ')}
           </p>
@@ -109,17 +109,17 @@ export const AboutChapters: React.FC = () => {
         </div>
       </section>
 
-      <section className="bg-[#E8F0EC] p-6 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10 items-center">
+      <section className="bg-[#E8F0EC] p-4 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-10 items-center">
         <div className="lg:col-span-7 space-y-5">
           <div>
             <h2 className="text-2xl font-bold text-[#0B3D2C]">Our Approach</h2>
-            <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+            <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
               Rooted in judicial accountability: technology prepares the draft while court staff verify every word.
             </p>
           </div>
           <div className="space-y-4">
             {APPROACH_PILLARS.map((item) => (
-              <p key={item.title} className="text-base text-[#1F2A24] leading-relaxed">
+              <p key={item.title} className="text-sm text-[#1F2A24] leading-relaxed">
                 <strong className="text-[#0B3D2C]">{item.title}:</strong> {item.text}
               </p>
             ))}
@@ -153,17 +153,17 @@ export const AboutChapters: React.FC = () => {
         </div>
       </section>
 
-      <section className="bg-[#F3EBD9] p-6 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 md:gap-10 items-center">
+      <section className="bg-[#F3EBD9] p-4 sm:p-8 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 md:gap-10 items-center">
         <div className="lg:col-span-7 space-y-5">
           <div>
             <h2 className="text-2xl font-bold text-[#0B3D2C]">The Solution</h2>
-            <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+            <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
               HakiScribe bridges courtroom audio and review-ready draft records in one accountable workflow.
             </p>
           </div>
           <div className="space-y-4">
             {SOLUTION_PILLARS.map((item) => (
-              <p key={item.title} className="text-base text-[#1F2A24] leading-relaxed">
+              <p key={item.title} className="text-sm text-[#1F2A24] leading-relaxed">
                 <strong className="text-[#0B3D2C]">{item.title}:</strong> {item.text}
               </p>
             ))}

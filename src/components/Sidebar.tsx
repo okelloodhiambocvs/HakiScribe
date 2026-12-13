@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Menu, QrCode, X } from 'lucide-react';
+import { LogOut, Menu, QrCode, X } from 'lucide-react';
 import { Step } from '../types';
+import { User } from '../../shared/types';
 
 interface SidebarProps {
   reviewer: string;
-  onReviewerChange: (name: string) => void;
+  authUser: User | null;
+  onSignOut: () => void;
+  onRequestSignIn: () => void;
   mockMode?: boolean;
   onMockModeChange?: (val: boolean) => void;
   currentStep: Step;
@@ -21,7 +24,9 @@ const BRAND_LOGO_PATH = '/assets/aistudio/HakiScribe-AI_Justice_Logo_2f857374.pn
 
 export const Sidebar: React.FC<SidebarProps> = ({
   reviewer,
-  onReviewerChange,
+  authUser,
+  onSignOut,
+  onRequestSignIn,
   currentStep,
   onNavigate,
   onOpenAbout,
@@ -93,26 +98,35 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#C9A86A]">
-            Reviewer Name <span className="text-[#FCA5A5]">*</span>
-          </label>
-          <input
-            type="text"
-            value={reviewer}
-            onChange={(e) => onReviewerChange(e.target.value)}
-            placeholder="e.g. Karani Wa Mahakama"
-            className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#051F16] border border-[#C9A86A]/70 text-[#FAF7F0] placeholder-[#E8D9B8]/45 focus:outline-none focus:ring-1 focus:ring-[#C9A86A]"
-            aria-label="Reviewer full name"
-          />
-          {!reviewer.trim() ? (
-            <p className="text-[11px] text-[#FDE68A] font-semibold">
-              Reviewer identity required for official audit ledger
-            </p>
+        <div className="p-3 bg-[#051F16] border border-[#C9A86A]/50">
+          {authUser ? (
+            <div className="space-y-2">
+              <div className="text-sm font-bold text-[#FAF7F0] truncate">
+                {authUser.name}
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onSignOut();
+                }}
+                className="w-full min-h-[36px] px-2.5 py-1.5 inline-flex items-center justify-center gap-1.5 bg-[#0B3D2C] hover:bg-[#13533d] border border-[#C9A86A]/50 text-[#FAF7F0] text-xs font-bold transition-colors"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span>Sign Out</span>
+              </button>
+            </div>
           ) : (
-            <p className="text-[11px] text-[#86EFAC] font-semibold truncate">
-              Signed in: {reviewer}
-            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                onRequestSignIn();
+              }}
+              className="w-full min-h-[36px] px-2.5 py-1.5 bg-[#C9A86A] hover:bg-[#b89657] text-[#0B3D2C] text-xs font-bold transition-colors"
+            >
+              Sign in to Workspace
+            </button>
           )}
         </div>
 
@@ -128,7 +142,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 type="button"
                 disabled={item.disabled}
                 onClick={() => handleSelectNav(item.id)}
-                className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 text-sm md:text-xs font-bold transition-colors text-left ${
+                className={`w-full min-h-[44px] flex items-center justify-between px-3 py-2.5 text-sm font-bold transition-colors text-left ${
                   isActive
                     ? 'bg-[#C9A86A] text-[#0B3D2C]'
                     : item.disabled
@@ -154,28 +168,30 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
       </div>
 
-      <div className="mt-6 pt-4 border-t border-[#16543E] flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={handleOpenAbout}
-          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
-        >
-          About Us
-        </button>
-        <button
-          type="button"
-          onClick={handleOpenHowItWorks}
-          className="min-h-[44px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
-        >
-          How It Works
-        </button>
-        <button
-          type="button"
-          onClick={handleOpenFaq}
-          className="min-h-[36px] px-2 text-sm md:text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap"
-        >
-          FAQ
-        </button>
+      <div className="mt-6 pt-4 border-t border-[#16543E] space-y-2">
+        <div className="flex flex-nowrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={handleOpenAbout}
+            className="min-h-[36px] px-1 text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap shrink-0"
+          >
+            About Us
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenHowItWorks}
+            className="min-h-[36px] px-1 text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap shrink-0"
+          >
+            How It Works
+          </button>
+          <button
+            type="button"
+            onClick={handleOpenFaq}
+            className="min-h-[36px] px-1 text-xs font-bold text-[#FAF7F0] hover:text-[#C9A86A] transition-colors whitespace-nowrap shrink-0"
+          >
+            FAQ
+          </button>
+        </div>
         {onOpenQr && (
           <button
             type="button"
@@ -185,10 +201,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             }}
             aria-label="Open QR Code for Mobile Access"
             title="Open QR Code"
-            className="min-h-[36px] px-2 inline-flex items-center gap-1 text-sm md:text-xs font-bold text-[#C9A86A] hover:text-white transition-colors whitespace-nowrap"
+            className="min-h-[32px] px-1 inline-flex items-center gap-1.5 text-xs font-bold text-[#C9A86A] hover:text-white transition-colors whitespace-nowrap"
           >
             <QrCode className="w-3.5 h-3.5" />
-            <span>QR</span>
+            <span>QR Access</span>
           </button>
         )}
       </div>
@@ -213,8 +229,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
               HakiScribe-<span className="text-[#C9A86A]">AI</span>
             </span>
           )}
-          <span className="text-[11px] text-[#E8D9B8] truncate">
-            {reviewer.trim() ? reviewer : 'Sign in via menu'}
+          <span className="text-xs text-[#E8D9B8] truncate">
+            {authUser ? authUser.name : reviewer.trim() ? reviewer : 'Sign in'}
           </span>
         </div>
 

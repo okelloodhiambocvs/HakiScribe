@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { SessionController } from '../controllers/sessionController';
-import { createRateLimiter } from '../middleware/security';
+import { createRateLimiter, JUDICIAL_ROLES, requireAuth, requireRole } from '../middleware/security';
 
 const liveUpload = multer({
   storage: multer.memoryStorage(),
@@ -11,6 +11,9 @@ const liveUpload = multer({
 const sessionMutationLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
 
 export const sessionRouter = Router();
+
+sessionRouter.use(requireAuth());
+sessionRouter.use(requireRole(JUDICIAL_ROLES));
 
 sessionRouter.post('/', sessionMutationLimiter, SessionController.create);
 sessionRouter.post('/live', sessionMutationLimiter, liveUpload.single('audio'), SessionController.saveLive);

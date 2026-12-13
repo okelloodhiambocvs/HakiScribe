@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import {
   ArrowLeft,
+  ChevronDown,
+  ChevronUp,
   UserCheck,
   Upload,
   Mic,
@@ -154,7 +156,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
           <h1 className="text-3xl md:text-4xl font-extrabold text-[#0B3D2C]">
             How It Works
           </h1>
-          <p className="text-base text-[#57534E] leading-relaxed">
+          <p className="text-sm text-[#57534E] leading-relaxed">
             HakiScribe turns hearing audio into a draft transcript that a human reviews, corrects, and owns. Select any step below to open its full procedure.
           </p>
         </div>
@@ -170,36 +172,50 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
       </div>
 
       {/* Interactive Stepped Process Flowchart */}
-      <section className="space-y-4" aria-label="HakiScribe delivery process flowchart">
-        <div className="space-y-3">
+      <section className="space-y-3 md:space-y-4" aria-label="HakiScribe delivery process flowchart">
+        <div className="space-y-3 border-l-2 border-[#C9A86A]/60 pl-3 ml-1.5 md:border-l-0 md:pl-0 md:ml-0">
           {PROCESS_STEPS.map((step, index) => {
             const isOpen = openStepIndex === index;
             const IconComponent = step.Icon;
 
             return (
-              <div key={step.id} className="space-y-2">
-                <div className="flex flex-col md:flex-row md:items-center gap-2 md:gap-3">
+              <div key={step.id} className="relative space-y-2">
+                <span
+                  aria-hidden="true"
+                  className="md:hidden absolute -left-[19px] top-4 w-2.5 h-2.5 rounded-full bg-[#C9A86A] border-2 border-[#FAF7F0]"
+                />
+                <div className="flex flex-col md:flex-row md:items-center gap-1.5 md:gap-3">
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => toggleStep(index)}
-                    className={`relative w-full min-h-[44px] ${step.widthClass} flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-all cursor-pointer ${step.barBg} ${step.barText} ${
+                    className={`relative w-full min-h-[48px] ${step.widthClass} flex items-center justify-between gap-3 px-3.5 sm:px-4 py-2.5 text-left transition-all cursor-pointer ${step.barBg} ${step.barText} ${
                       isOpen ? 'ring-2 ring-[#0B3D2C] ring-offset-2 ring-offset-[#FAF7F0]' : 'hover:opacity-95'
                     }`}
                   >
-                    <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
                       <IconComponent className={`w-5 h-5 shrink-0 ${step.iconBg}`} />
-                      <span className="text-sm font-medium leading-snug">
-                        {step.barSummary}
-                      </span>
+                      <div className="min-w-0">
+                        <span className="md:hidden block text-[11px] font-extrabold uppercase tracking-wider opacity-85">
+                          {step.id}. {step.verb}
+                        </span>
+                        <span className="text-sm font-medium leading-snug block">
+                          {step.barSummary}
+                        </span>
+                      </div>
                     </div>
+                    {isOpen ? (
+                      <ChevronUp className="w-4 h-4 shrink-0 opacity-85" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4 shrink-0 opacity-85" />
+                    )}
                   </button>
 
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => toggleStep(index)}
-                    className={`min-h-[44px] md:min-h-0 px-1 text-left text-base sm:text-lg font-extrabold tracking-tight transition-colors cursor-pointer shrink-0 ${
+                    className={`hidden md:inline-flex items-center px-1 text-left text-base lg:text-lg font-extrabold tracking-tight transition-colors cursor-pointer shrink-0 ${
                       isOpen
                         ? 'text-[#0B3D2C] underline decoration-[#C9A86A] decoration-2 underline-offset-4'
                         : 'text-[#0B3D2C]/80 hover:text-[#0B3D2C]'
@@ -212,9 +228,9 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
                 {isOpen && (
                   <article
                     id={`how-stage-card-${step.id}`}
-                    className="p-4 sm:p-5 bg-white border border-[#0B3D2C] border-l-4 border-l-[#C9A86A] flex items-start justify-between gap-4"
+                    className="p-4 sm:p-5 bg-white border border-[#0B3D2C] border-l-4 border-l-[#C9A86A] flex items-start justify-between gap-3"
                   >
-                    <p className="text-base text-[#1F2A24] leading-relaxed">
+                    <p className="text-sm text-[#1F2A24] leading-relaxed">
                       {step.fullDesc}
                     </p>
                     <button
@@ -238,7 +254,7 @@ export const HowItWorksView: React.FC<HowItWorksViewProps> = ({ onBack }) => {
         <h3 className="font-bold text-lg">
           Judicial Independence &amp; Draft Safeguard
         </h3>
-        <p className="text-base text-[#1F2A24] leading-relaxed">
+        <p className="text-sm text-[#1F2A24] leading-relaxed">
           Technology must support judicial officers, not replace them. HakiScribe strictly generates drafts for review by authorized court personnel. Every export explicitly disclaims certification, ensuring official judicial authority and independence remain inviolable.
         </p>
       </section>

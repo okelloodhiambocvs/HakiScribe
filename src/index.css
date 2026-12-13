@@ -30,7 +30,7 @@
   body {
     background-color: var(--cream-bg);
     color: var(--text-dark);
-    font-size: 16px;
+    font-size: 14px;
     line-height: 1.6;
     font-family: "Futura", "Futura PT", "Jost", "Century Gothic", "Trebuchet MS", system-ui, sans-serif;
   }

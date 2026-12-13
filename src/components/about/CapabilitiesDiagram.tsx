@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import {
+  ChevronLeft,
+  ChevronRight,
   FileCheck2,
   Upload,
   AudioLines,
@@ -123,17 +125,26 @@ export const CapabilitiesDiagram: React.FC = () => {
   const leftCapabilities = CAPABILITIES.filter((c) => c.side === 'left');
   const rightCapabilities = CAPABILITIES.filter((c) => c.side === 'right');
 
+  const mobileActiveIndex = activeCapIndex ?? 0;
+  const mobileActiveItem = CAPABILITIES[mobileActiveIndex];
+  const MobileActiveIcon = mobileActiveItem.Icon;
+
+  const stepMobileCap = (delta: number) => {
+    const next = (mobileActiveIndex + delta + CAPABILITIES.length) % CAPABILITIES.length;
+    setActiveCapIndex(next);
+  };
+
   return (
-    <section className="bg-[#092A1E] text-[#FAF7F0] p-6 sm:p-8 md:p-10 space-y-10">
-      <div className="flex items-center gap-4 sm:gap-6">
-        <h2 className="text-xl sm:text-2xl font-extrabold uppercase tracking-wider text-white shrink-0">
+    <section className="bg-[#092A1E] text-[#FAF7F0] p-4 sm:p-8 md:p-10 space-y-6 sm:space-y-10">
+      <div className="flex items-center gap-3 sm:gap-6">
+        <h2 className="text-lg sm:text-2xl font-extrabold uppercase tracking-wider text-white shrink-0">
           Six Built Capabilities
         </h2>
         <div className="h-[2px] flex-1 bg-[#E8D9B8]/70" aria-hidden="true" />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-4 space-y-6 order-2 lg:order-1">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
+        <div className="lg:col-span-4 space-y-4 sm:space-y-6 order-2 lg:order-1">
           {leftCapabilities.map((item) => {
             const globalIndex = CAPABILITIES.findIndex((c) => c.id === item.id);
             const isHighlighted = activeCapIndex === globalIndex;
@@ -145,28 +156,28 @@ export const CapabilitiesDiagram: React.FC = () => {
                 onMouseEnter={() => setActiveCapIndex(globalIndex)}
                 onMouseLeave={() => setActiveCapIndex(null)}
                 onClick={() => setActiveCapIndex((prev) => (prev === globalIndex ? null : globalIndex))}
-                className={`w-full text-left space-y-2 cursor-pointer transition-opacity ${
+                className={`w-full min-h-[44px] text-left space-y-2 cursor-pointer transition-opacity p-2 -m-2 lg:p-0 lg:m-0 ${
                   activeCapIndex !== null && !isHighlighted ? 'opacity-65' : 'opacity-100'
                 }`}
               >
                 <div className="flex items-center lg:justify-end gap-3">
                   <IconComponent className="w-6 h-6 shrink-0 lg:order-2" />
-                  <h3 className="text-lg font-bold lg:order-1" style={{ color: item.color }}>{item.title}</h3>
+                  <h3 className="text-base sm:text-lg font-bold lg:order-1" style={{ color: item.color }}>{item.title}</h3>
                 </div>
                 <div className="flex items-center">
                   <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: item.color }} aria-hidden="true" />
                   <span className="h-[1.5px] flex-1" style={{ backgroundColor: item.color }} aria-hidden="true" />
                 </div>
-                <p className="text-base text-[#FAF7F0]/90 leading-relaxed lg:text-right">{item.desc}</p>
+                <p className="text-sm text-[#FAF7F0]/90 leading-relaxed lg:text-right">{item.desc}</p>
               </button>
             );
           })}
         </div>
 
-        <div className="lg:col-span-4 flex items-center justify-center order-1 lg:order-2">
-          <svg viewBox="0 0 320 320" className="w-full max-w-[280px] h-auto" role="img" aria-label="Radial six-capability diagram">
+        <div className="lg:col-span-4 flex flex-col items-center justify-center gap-4 order-1 lg:order-2">
+          <svg viewBox="0 0 320 320" className="w-full max-w-[240px] sm:max-w-[280px] h-auto" role="img" aria-label="Radial six-capability diagram">
             {CAPABILITIES.map((item, idx) => {
-              const isHighlighted = activeCapIndex === idx;
+              const isHighlighted = (activeCapIndex ?? null) === idx;
               const arcPath = describeRingSector(160, 160, 52, 110, item.startDeg, item.endDeg);
               const tabEnd = polarToCartesian(160, 160, 134, item.midDeg);
               const tabStart = polarToCartesian(160, 160, 108, item.midDeg);
@@ -175,11 +186,20 @@ export const CapabilitiesDiagram: React.FC = () => {
               return (
                 <g
                   key={item.id}
-                  className="cursor-pointer transition-opacity"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${item.title}: ${item.desc}`}
+                  className="cursor-pointer transition-opacity focus:outline-none"
                   style={{ opacity: activeCapIndex !== null && !isHighlighted ? 0.55 : 1 }}
                   onMouseEnter={() => setActiveCapIndex(idx)}
                   onMouseLeave={() => setActiveCapIndex(null)}
                   onClick={() => setActiveCapIndex((prev) => (prev === idx ? null : idx))}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setActiveCapIndex((prev) => (prev === idx ? null : idx));
+                    }
+                  }}
                 >
                   <line x1={tabStart.x} y1={tabStart.y} x2={tabEnd.x} y2={tabEnd.y} stroke={item.color} strokeWidth="22" strokeLinecap="round" />
                   <line x1={tabEnd.x} y1={tabEnd.y} x2={lineEnd.x} y2={lineEnd.y} stroke={item.color} strokeWidth="2" />
@@ -195,9 +215,45 @@ export const CapabilitiesDiagram: React.FC = () => {
             <text x="160" y="156" textAnchor="middle" fontSize="11" fontWeight="800" fill="#C9A86A" letterSpacing="1">HAKISCRIBE</text>
             <text x="160" y="172" textAnchor="middle" fontSize="9" fontWeight="600" fill="#FAF7F0">CORE SYSTEM</text>
           </svg>
+
+          {/* Mobile/Tablet interactive readout directly under the radial flowchart */}
+          <div className="lg:hidden w-full bg-[#061F16] border border-[#C9A86A]/60 p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <MobileActiveIcon className="w-5 h-5 shrink-0 text-[#FAF7F0]" />
+                <h3 className="text-base font-bold truncate" style={{ color: mobileActiveItem.color }}>
+                  {mobileActiveItem.title}
+                </h3>
+              </div>
+              <span className="text-xs font-mono text-[#E8D9B8]/80 shrink-0">
+                {mobileActiveIndex + 1}/{CAPABILITIES.length}
+              </span>
+            </div>
+            <p className="text-sm text-[#FAF7F0]/90 leading-relaxed">
+              {mobileActiveItem.desc}
+            </p>
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => stepMobileCap(-1)}
+                className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 border border-[#C9A86A]/60 text-xs font-bold text-[#FAF7F0] hover:bg-[#0B3D2C]"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>Previous</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => stepMobileCap(1)}
+                className="min-h-[40px] flex-1 inline-flex items-center justify-center gap-1 px-3 py-1.5 bg-[#C9A86A] text-xs font-bold text-[#092A1E] hover:bg-[#E8D9B8]"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </div>
 
-        <div className="lg:col-span-4 space-y-6 order-3">
+        <div className="lg:col-span-4 space-y-4 sm:space-y-6 order-3">
           {rightCapabilities.map((item) => {
             const globalIndex = CAPABILITIES.findIndex((c) => c.id === item.id);
             const isHighlighted = activeCapIndex === globalIndex;
@@ -209,19 +265,19 @@ export const CapabilitiesDiagram: React.FC = () => {
                 onMouseEnter={() => setActiveCapIndex(globalIndex)}
                 onMouseLeave={() => setActiveCapIndex(null)}
                 onClick={() => setActiveCapIndex((prev) => (prev === globalIndex ? null : globalIndex))}
-                className={`w-full text-left space-y-2 cursor-pointer transition-opacity ${
+                className={`w-full min-h-[44px] text-left space-y-2 cursor-pointer transition-opacity p-2 -m-2 lg:p-0 lg:m-0 ${
                   activeCapIndex !== null && !isHighlighted ? 'opacity-65' : 'opacity-100'
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <IconComponent className="w-6 h-6 shrink-0" />
-                  <h3 className="text-lg font-bold" style={{ color: item.color }}>{item.title}</h3>
+                  <h3 className="text-base sm:text-lg font-bold" style={{ color: item.color }}>{item.title}</h3>
                 </div>
                 <div className="flex items-center">
                   <span className="h-[1.5px] flex-1" style={{ backgroundColor: item.color }} aria-hidden="true" />
                   <span className="w-2.5 h-2.5 shrink-0" style={{ backgroundColor: item.color }} aria-hidden="true" />
                 </div>
-                <p className="text-base text-[#FAF7F0]/90 leading-relaxed">{item.desc}</p>
+                <p className="text-sm text-[#FAF7F0]/90 leading-relaxed">{item.desc}</p>
               </button>
             );
           })}

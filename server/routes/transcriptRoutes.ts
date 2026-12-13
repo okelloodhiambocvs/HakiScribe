@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { TranscriptController } from '../controllers/transcriptController';
-import { createRateLimiter } from '../middleware/security';
+import { createRateLimiter, JUDICIAL_ROLES, requireAuth, requireRole } from '../middleware/security';
 
 const transcriptMutationLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
 
 export const transcriptRouter = Router();
+
+transcriptRouter.use(requireAuth());
+transcriptRouter.use(requireRole(JUDICIAL_ROLES));
 
 transcriptRouter.post('/translate', transcriptMutationLimiter, TranscriptController.translatePassage);
 transcriptRouter.get('/:id', TranscriptController.getTranscript);

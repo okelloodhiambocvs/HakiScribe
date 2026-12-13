@@ -6,7 +6,8 @@ import { SegmentRepo } from '../db/repositories/segmentRepo';
 import { generateWonderSummary } from '../integrations/meta/wonderSummary';
 import { ApiResponse, ExportDocument } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
-import { sanitizeDocxFilename, sanitizeSingleLine, safePublicErrorMessage } from '../utils/sanitize';
+import { resolveActorName } from '../middleware/security';
+import { sanitizeDocxFilename, safePublicErrorMessage } from '../utils/sanitize';
 
 export class ExportController {
   static async generateSummary(
@@ -52,7 +53,7 @@ export class ExportController {
         res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording ID.' } });
         return;
       }
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
 
       const { exportDoc } = await ExportService.generateDraftDocx(recordingId, reviewer);
       res.json({ success: true, data: exportDoc });

@@ -12,7 +12,7 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ turns, partialText, formatEl
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h3 className="text-base font-bold text-[#0B3D2C]">
+        <h3 className="text-sm font-bold text-[#0B3D2C]">
           Progressive Speech Recognition Feed
         </h3>
         <span className="text-xs text-[#78716C] font-mono tabular-nums">
@@ -22,16 +22,16 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ turns, partialText, formatEl
 
       <div className="min-h-[160px] max-h-[350px] overflow-y-auto space-y-4">
         {turns.length === 0 && !partialText ? (
-          <div className="text-center py-10 text-base text-[#78716C] space-y-2">
+          <div className="text-center py-10 text-sm text-[#78716C] space-y-2">
             <Mic className="w-7 h-7 text-[#C9A86A] mx-auto" />
             <p>Transcription turns will appear progressively as courtroom speech is detected.</p>
           </div>
         ) : (
           <>
             {turns.map((turn, i) => (
-              <div key={i} className="text-base space-y-1">
+              <div key={i} className="text-sm space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#0B3D2C] text-base">
+                  <span className="font-bold text-[#0B3D2C] text-sm">
                     {turn.speaker}
                   </span>
                   <span className="text-xs text-[#78716C] font-mono tabular-nums">
@@ -43,7 +43,7 @@ export const LiveFeed: React.FC<LiveFeedProps> = ({ turns, partialText, formatEl
             ))}
 
             {partialText && (
-              <div className="text-base space-y-1">
+              <div className="text-sm space-y-1">
                 <div className="text-amber-800 text-xs font-bold uppercase tracking-wider">
                   Transcribing live speech...
                 </div>

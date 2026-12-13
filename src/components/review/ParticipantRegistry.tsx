@@ -68,21 +68,20 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
         <h3 className="text-lg font-bold text-[#0B3D2C]">
           Participant Register ({participants.length})
         </h3>
-        <span className="text-xs text-[#78716C]">Reviewer-entered identities only</span>
+        <span className="text-xs text-[#78716C]">Courtroom attendees</span>
       </div>
 
-      <p className="text-base text-[#57534E] leading-relaxed">
-        Register the actual people present in this proceeding. Voices are never identified by AI;
-        every name below was entered and must be verified by a human reviewer.
+      <p className="text-sm text-[#57534E] leading-relaxed">
+        Add the people present in this hearing and verify their identities for the official record.
       </p>
 
       {validationError && (
-        <div className="text-base font-medium text-[#B45309]">
+        <div className="text-sm font-medium text-[#B45309]">
           {validationError}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <div className="sm:col-span-2">
           <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Full Name <span className="text-[#B91C1C]">*</span>
@@ -170,14 +169,14 @@ export const ParticipantRegistry: React.FC<ParticipantRegistryProps> = ({
 
       <div className="space-y-3 pt-1">
         {participants.length === 0 ? (
-          <p className="text-base text-gray-500 italic py-1">
+          <p className="text-sm text-gray-500 italic py-1">
             No participants registered for this proceeding yet. All voices remain unidentified.
           </p>
         ) : (
           participants.map((p) => (
             <div
               key={p.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-base border-b border-[#E8D9B8]/60 pb-2.5"
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm border-b border-[#E8D9B8]/60 pb-2.5"
             >
               <div className="min-w-0">
                 <div className="font-bold text-[#0B3D2C] truncate">

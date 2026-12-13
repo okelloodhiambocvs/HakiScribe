@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import multer from 'multer';
 import { AudioController } from '../controllers/audioController';
-import { createRateLimiter } from '../middleware/security';
+import { createRateLimiter, JUDICIAL_ROLES, requireAuth, requireRole } from '../middleware/security';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -12,6 +12,6 @@ const audioMutationLimiter = createRateLimiter({ windowMs: 60_000, max: 60 });
 
 export const audioRouter = Router();
 
-audioRouter.post('/upload', audioMutationLimiter, upload.single('audio'), AudioController.upload);
-audioRouter.get('/:id/stream', AudioController.stream);
-audioRouter.post('/:id/transcribe', audioMutationLimiter, AudioController.transcribe);
+audioRouter.post('/upload', requireAuth(), requireRole(JUDICIAL_ROLES), audioMutationLimiter, upload.single('audio'), AudioController.upload);
+audioRouter.get('/:id/stream', requireAuth({ allowQueryToken: true }), requireRole(JUDICIAL_ROLES), AudioController.stream);
+audioRouter.post('/:id/transcribe', requireAuth(), requireRole(JUDICIAL_ROLES), audioMutationLimiter, AudioController.transcribe);

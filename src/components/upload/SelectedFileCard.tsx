@@ -14,15 +14,15 @@ export const SelectedFileCard: React.FC<SelectedFileCardProps> = ({
   formatFileSize,
   onRemove,
 }) => (
-  <div className="space-y-2 border border-[#E8D9B8] bg-white/70 p-4">
+  <div className="space-y-1.5 border border-[#E8D9B8] bg-white/80 px-3 py-2.5">
     <div className="flex items-center justify-between gap-2">
-      <div className="text-base font-bold text-[#0B3D2C]">
-        File Metadata &amp; Integrity Check
+      <div className="text-sm font-bold text-[#0B3D2C] truncate">
+        Selected File: {file.name}
       </div>
       <button
         type="button"
         onClick={onRemove}
-        className="min-h-[44px] min-w-[44px] flex items-center justify-center text-[#78716C] hover:text-[#B91C1C]"
+        className="min-h-[36px] min-w-[36px] flex items-center justify-center text-[#78716C] hover:text-[#B91C1C]"
         aria-label="Remove selected file"
         title="Remove selected file"
       >
@@ -30,27 +30,15 @@ export const SelectedFileCard: React.FC<SelectedFileCardProps> = ({
       </button>
     </div>
 
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-base pt-1">
-      <div className="min-w-0">
-        <span className="text-xs text-[#78716C] uppercase font-bold block">Filename</span>
-        <span className="font-medium text-[#1F2A24] truncate block">{file.name}</span>
-      </div>
-      <div>
-        <span className="text-xs text-[#78716C] uppercase font-bold block">Size</span>
-        <span className="font-medium text-[#1F2A24] tabular-nums">{formatFileSize(file.size)}</span>
-      </div>
-      <div className="min-w-0">
-        <span className="text-xs text-[#78716C] uppercase font-bold block">MIME Type</span>
-        <span className="font-medium text-[#1F2A24] font-mono text-sm truncate block">
-          {file.type || 'audio/wav'}
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#57534E]">
+      <span>
+        Size: <strong className="text-[#1F2A24] tabular-nums">{formatFileSize(file.size)}</strong>
+      </span>
+      {computedSha && (
+        <span className="text-[#137333] font-semibold">
+          Integrity verified
         </span>
-      </div>
+      )}
     </div>
-
-    {computedSha && (
-      <div className="text-sm font-mono text-[#57534E]">
-        <span className="truncate block">SHA-256: {computedSha}</span>
-      </div>
-    )}
   </div>
 );

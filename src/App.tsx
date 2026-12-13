@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar';
 import { Stepper } from './components/Stepper';
 import { Footer } from './components/Footer';
 import { NotificationToast, ToastMessage } from './components/NotificationToast';
+import { AuthPanel } from './components/AuthPanel';
 import { DashboardView } from './views/DashboardView';
 import { UploadView } from './views/UploadView';
 import { TranscribeView } from './views/TranscribeView';
@@ -15,11 +16,17 @@ import { HowItWorksView } from './views/HowItWorksView';
 import { FaqView } from './views/FaqView';
 import { QrAccessModal } from './components/QrAccessModal';
 import { Correction, CourtParticipant, Flag, Recording, Segment, SpeakerRoleMapping, Step } from './types';
+import { User } from '../shared/types';
 import { AppStorage } from './services/storage';
-import { ApiClient } from './services/apiClient';
+import { ApiClient, AuthStatusData } from './services/apiClient';
+import { setAuthToken, setUnauthorizedHandler } from './services/apiHttp';
 
 export const App: React.FC = () => {
-  const [reviewer, setReviewer] = useState<string>(() => AppStorage.getReviewer());
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatusData | null>(null);
+  const [authChecking, setAuthChecking] = useState<boolean>(true);
+  const [showAuthModal, setShowAuthModal] = useState<boolean>(false);
+  const [reviewer, setReviewer] = useState<string>(() => AppStorage.getReviewer() || 'Prototype Reviewer');
   const [mockMode, setMockMode] = useState<boolean>(() => AppStorage.getMockMode());
   const [recording, setRecording] = useState<Recording | null>(() => AppStorage.getRecording());
   const [segments, setSegments] = useState<Segment[]>(() => AppStorage.getSegments());
@@ -54,6 +61,42 @@ export const App: React.FC = () => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
+  const refreshAuthStatus = useCallback(async () => {
+    try {
+      const status = await ApiClient.getAuthStatus();
+      setAuthStatus(status);
+      if (status.authenticated && status.user && status.user.email !== 'prototype@hakiscribe.local') {
+        setAuthUser(status.user);
+        setReviewer(status.user.name);
+        AppStorage.setReviewer(status.user.name);
+      } else if (status.prototypeAccessEnabled !== false) {
+        if (!status.authenticated) {
+          await ApiClient.ensurePrototypeSession();
+        }
+        setAuthUser(null);
+      }
+    } catch {
+      // Fall back to open prototype workspace
+    } finally {
+      setAuthChecking(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshAuthStatus();
+  }, [refreshAuthStatus]);
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setAuthUser(null);
+      ApiClient.ensurePrototypeSession().catch(() => {
+        setShowAuthModal(true);
+        addToast('Your session expired or was revoked. Please sign in again.', 'warning');
+      });
+    });
+    return () => setUnauthorizedHandler(null);
+  }, [addToast]);
+
   useEffect(() => {
     if (localStorage.getItem('hakiscribe_mock_mode') !== null) return;
     ApiClient.getHealth()
@@ -65,10 +108,29 @@ export const App: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  // Sync reviewer to storage
-  const handleReviewerChange = (name: string) => {
-    setReviewer(name);
-    AppStorage.setReviewer(name);
+  const handleAuthenticated = (user: User) => {
+    setAuthUser(user);
+    setReviewer(user.name);
+    AppStorage.setReviewer(user.name);
+    setShowAuthModal(false);
+  };
+
+  const handleSignOut = async () => {
+    await ApiClient.logout();
+    setAuthToken(null);
+    setAuthUser(null);
+    setReviewer('Prototype Reviewer');
+    setRecording(null);
+    setSegments([]);
+    setFlags([]);
+    setCorrections([]);
+    setSpeakerRoles([]);
+    setParticipants([]);
+    AppStorage.clearAll();
+    localStorage.removeItem('hakiscribe_reviewer');
+    setCurrentStep('dashboard');
+    await refreshAuthStatus();
+    addToast('Signed out cleanly.', 'info');
   };
 
   const handleMockModeChange = (val: boolean) => {
@@ -156,12 +218,21 @@ export const App: React.FC = () => {
   const hasTranscript = segments.length > 0;
   const isWorkflowStep = ['upload', 'transcribe', 'review', 'export'].includes(currentStep);
 
+  const requiresStrictLogin = authStatus?.prototypeAccessEnabled === false && !authUser;
+
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#FAF7F0] text-[#1F2A24]">
-      {/* Sidebar Navigation & Reviewer settings */}
+    <div className="min-h-screen flex flex-col md:flex-row bg-[#FAF7F0] text-[#1F2A24] text-sm">
+      {/* Sidebar Navigation & Reviewer Controls */}
       <Sidebar
         reviewer={reviewer}
-        onReviewerChange={handleReviewerChange}
+        authUser={authUser}
+        onSignOut={handleSignOut}
+        onRequestSignIn={() => {
+          setShowAbout(false);
+          setShowHowItWorks(false);
+          setShowFaq(false);
+          setShowAuthModal(true);
+        }}
         mockMode={mockMode}
         onMockModeChange={handleMockModeChange}
         currentStep={currentStep}
@@ -169,22 +240,26 @@ export const App: React.FC = () => {
           setShowAbout(false);
           setShowHowItWorks(false);
           setShowFaq(false);
+          setShowAuthModal(false);
           setCurrentStep(step);
         }}
         onOpenAbout={() => {
           setShowAbout(true);
           setShowHowItWorks(false);
           setShowFaq(false);
+          setShowAuthModal(false);
         }}
         onOpenHowItWorks={() => {
           setShowHowItWorks(true);
           setShowAbout(false);
           setShowFaq(false);
+          setShowAuthModal(false);
         }}
         onOpenFaq={() => {
           setShowFaq(true);
           setShowAbout(false);
           setShowHowItWorks(false);
+          setShowAuthModal(false);
         }}
         onOpenQr={() => setShowQrModal(true)}
         hasRecording={hasRecording}
@@ -192,7 +267,7 @@ export const App: React.FC = () => {
       />
 
       {/* Main Content Workspace */}
-      <main className="flex-1 flex flex-col w-full min-w-0 max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6">
+      <main className="flex-1 flex flex-col w-full min-w-0 max-w-6xl mx-auto px-3 sm:px-4 md:px-8 py-4 sm:py-6 text-sm">
         {/* Takeover Views */}
         {showAbout ? (
           <AboutView onBack={() => setShowAbout(false)} />
@@ -200,6 +275,24 @@ export const App: React.FC = () => {
           <HowItWorksView onBack={() => setShowHowItWorks(false)} />
         ) : showFaq ? (
           <FaqView onBack={() => setShowFaq(false)} />
+        ) : authChecking ? (
+          <div className="flex-1 flex items-center justify-center py-12 text-sm text-[#57534E]">
+            Loading judicial workspace...
+          </div>
+        ) : showAuthModal || requiresStrictLogin ? (
+          <>
+            <div className="flex-1">
+              <AuthPanel
+                authStatus={authStatus}
+                defaultName={authUser?.name || ''}
+                onAuthenticated={handleAuthenticated}
+                onRefreshStatus={refreshAuthStatus}
+                onCancel={!requiresStrictLogin ? () => setShowAuthModal(false) : undefined}
+                onNotify={addToast}
+              />
+            </div>
+            <Footer />
+          </>
         ) : (
           <>
             {/* 4-Step Stepper (active during sequential transcription pipeline) */}

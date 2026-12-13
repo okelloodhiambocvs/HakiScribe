@@ -6,7 +6,16 @@ import { WebSocketServer, WebSocket } from 'ws';
 import { initDatabase } from './server/db/database';
 import { apiRouter } from './server/routes/apiRouter';
 import { RealtimeTranscribeBridge } from './server/integrations/meta/realtimeTranscribe';
-import { isAllowedOrigin, restrictedCors, securityHeaders } from './server/middleware/security';
+import {
+  isAllowedOrigin,
+  JUDICIAL_ROLES,
+  requireAuth,
+  requireRole,
+  restrictedCors,
+  securityHeaders,
+  verifySessionToken,
+} from './server/middleware/security';
+import { ExportController } from './server/controllers/exportController';
 import { sanitizeDocxFilename } from './server/utils/sanitize';
 
 dotenv.config();
@@ -29,29 +38,21 @@ app.use(express.urlencoded({ extended: true, limit: '2mb' }));
 app.use('/demo-data', express.static(path.resolve(process.cwd(), 'demo-data')));
 app.use('/evaluation', express.static(path.resolve(process.cwd(), 'evaluation')));
 
-// Restrict exported documents directory strictly to validated .docx downloads
-const exportsDir = path.resolve(process.env.STORAGE_DIR || path.join(process.cwd(), 'storage'), 'exports');
-app.get('/storage/exports/:filename', (req, res) => {
-  const safeName = sanitizeDocxFilename(req.params.filename);
-  if (!safeName) {
-    res.status(400).json({ success: false, error: { code: 'INVALID_FILENAME', message: 'Invalid export filename.' } });
-    return;
-  }
-  const resolved = path.resolve(exportsDir, safeName);
-  if (!resolved.startsWith(exportsDir + path.sep)) {
-    res.status(403).json({ success: false, error: { code: 'FORBIDDEN', message: 'Access denied.' } });
-    return;
-  }
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Download-Options', 'noopen');
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('Content-Disposition', `attachment; filename="${safeName}"`);
-  res.sendFile(resolved, (err) => {
-    if (err && !res.headersSent) {
-      res.status(404).json({ success: false, error: { code: 'NOT_FOUND', message: 'Export file not found.' } });
+// Consolidated authenticated export download route for validated .docx files
+app.get(
+  '/storage/exports/:filename',
+  (req, res, next) => {
+    const safeName = sanitizeDocxFilename(req.params.filename);
+    if (!safeName) {
+      res.status(400).json({ success: false, error: { code: 'INVALID_FILENAME', message: 'Invalid export filename.' } });
+      return;
     }
-  });
-});
+    next();
+  },
+  requireAuth({ allowQueryToken: true }),
+  requireRole(JUDICIAL_ROLES),
+  ExportController.downloadFile
+);
 
 // Mount versioned API
 app.use('/api/v1', apiRouter);
@@ -68,14 +69,19 @@ app.use((err: any, _req: express.Request, res: express.Response, _next: express.
   });
 });
 
-// WebSocket server with origin validation and bounded frame size
+// WebSocket server with origin, authentication, and bounded frame validation
 const wss = new WebSocketServer({ noServer: true, maxPayload: 262144 });
 
 server.on('upgrade', (request, socket, head) => {
-  const pathname = request.url
-    ? new URL(request.url, `http://${request.headers.host || 'localhost'}`).pathname
-    : '';
-  if (pathname !== '/api/v1/audio/live-stream') {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(request.url || '', `http://${request.headers.host || 'localhost'}`);
+  } catch {
+    socket.destroy();
+    return;
+  }
+
+  if (parsedUrl.pathname !== '/api/v1/audio/live-stream') {
     socket.destroy();
     return;
   }
@@ -84,6 +90,20 @@ server.on('upgrade', (request, socket, head) => {
     socket.destroy();
     return;
   }
+
+  const headerAuth = typeof request.headers.authorization === 'string'
+    ? /^Bearer\s+([A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+)$/.exec(request.headers.authorization.trim())?.[1] || null
+    : null;
+  const queryToken = parsedUrl.searchParams.get('token');
+  const token = headerAuth || (queryToken && /^[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+$/.test(queryToken) ? queryToken : null);
+  const payload = token ? verifySessionToken(token) : null;
+
+  if (!payload || !JUDICIAL_ROLES.includes((payload.role || '').toUpperCase())) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    socket.destroy();
+    return;
+  }
+
   wss.handleUpgrade(request, socket, head, (ws) => {
     wss.emit('connection', ws, request);
   });

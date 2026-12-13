@@ -7,6 +7,7 @@ import { ApiResponse, Transcript, TranscriptCorrection, TranscriptSegment } from
 import { TranslationResult } from '../../shared/translator';
 import { translateTranscriptPassageToOfficialEnglish } from '../integrations/meta/judicialTranslate';
 import { parseIdParam } from '../utils/params';
+import { resolveActorName } from '../middleware/security';
 import { safePublicErrorMessage, sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
 
 export class TranscriptController {
@@ -45,7 +46,7 @@ export class TranscriptController {
         return;
       }
       const text = sanitizeText(req.body?.text, 10000);
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const reason = sanitizeText(req.body?.reason, 500);
 
       if (!text) {

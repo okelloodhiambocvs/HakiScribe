@@ -5,6 +5,7 @@ import { SessionService } from '../services/sessionService';
 import { TranscriptionService } from '../services/transcriptionService';
 import { ApiResponse, RecordingSession, Transcript } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
+import { resolveActorName } from '../middleware/security';
 import { sanitizeSingleLine, safePublicErrorMessage } from '../utils/sanitize';
 
 export class AudioController {
@@ -15,7 +16,7 @@ export class AudioController {
         return;
       }
 
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const attestation = req.body?.synthetic_attestation === 'true' || req.body?.synthetic_attestation === true;
 
       const validated = AudioService.validateAudioFile(req.file);

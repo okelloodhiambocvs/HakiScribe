@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { SessionService } from '../services/sessionService';
 import { ApiResponse, RecordingSession, Transcript } from '../../shared/types';
 import { parseIdParam } from '../utils/params';
+import { resolveActorName } from '../middleware/security';
 import {
   isFiniteRange,
   isSafeSessionStoredPath,
@@ -18,7 +19,7 @@ export class SessionController {
       const sha256 = sanitizeSingleLine(req.body?.sha256, 128);
       const sizeBytes = Number(req.body?.sizeBytes);
       const durationSec = Number(req.body?.durationSec);
-      const uploadedBy = sanitizeSingleLine(req.body?.uploadedBy, 120);
+      const uploadedBy = resolveActorName(req, req.body?.uploadedBy);
       const syntheticAttestation = req.body?.syntheticAttestation === true;
       const captureSource = req.body?.captureSource === 'live' ? 'live' : 'upload';
 
@@ -60,7 +61,7 @@ export class SessionController {
 
   static saveLive(req: Request, res: Response<ApiResponse<{ session: RecordingSession; transcript: Transcript }>>): void {
     try {
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const rawDuration = Number(req.body?.durationSec);
       const durationSec = isFiniteRange(rawDuration, 0.5, 36000) ? rawDuration : 1;
       const liveEngine = req.body?.liveEngine === 'meta' ? 'meta' : 'demo';
@@ -106,7 +107,7 @@ export class SessionController {
 
   static loadDemo(req: Request, res: Response<ApiResponse<RecordingSession>>): void {
     try {
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120) || 'Judicial Clerk';
+      const reviewer = resolveActorName(req, req.body?.reviewer) || 'Judicial Clerk';
       const session = SessionService.loadDemoSession(reviewer);
       res.status(201).json({ success: true, data: session });
     } catch (err: any) {
@@ -146,7 +147,7 @@ export class SessionController {
         res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid session ID.' } });
         return;
       }
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const confirmation = sanitizeSingleLine(req.body?.confirmation, 20);
       SessionService.deleteSession(id, reviewer, confirmation);
       res.json({ success: true, data: { message: 'Session permanently removed with content-free log entry.', recording_id: id } });

@@ -14,7 +14,7 @@ interface MetricsSummaryGridProps {
 const MetricItem: React.FC<{ name: string; envelope: MetricEnvelope }> = ({ name, envelope }) => {
   if (!envelope || !envelope.values || Object.keys(envelope.values).length === 0) {
     return (
-      <div className="text-base space-y-0.5">
+      <div className="text-sm space-y-0.5">
         <strong className="text-[#0B3D2C] block">{name}</strong>
         <span className="text-gray-500 italic">Not available: {envelope?.reason || 'Pending calculation'}</span>
       </div>
@@ -26,12 +26,12 @@ const MetricItem: React.FC<{ name: string; envelope: MetricEnvelope }> = ({ name
     .join(', ');
 
   return (
-    <div className="text-base space-y-1">
+    <div className="text-sm space-y-1">
       <div className="flex items-center justify-between gap-2">
         <strong className="text-[#0B3D2C]">{name}</strong>
         <span className="font-mono tabular-nums text-xs text-gray-500">n={envelope.sample_size}</span>
       </div>
-      <div className="font-mono tabular-nums text-base font-bold text-[#1F2A24] break-words">
+      <div className="font-mono tabular-nums text-sm font-bold text-[#1F2A24] break-words">
         {valueStr}
       </div>
       <p className="text-sm text-gray-500 leading-normal">{envelope.how_computed}</p>

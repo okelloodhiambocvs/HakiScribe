@@ -59,34 +59,34 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h3 className="text-lg font-bold text-[#0B3D2C]">
           Speaker Identity Assignment
         </h3>
-        <span className="text-xs text-[#78716C] font-mono">
-          Applies to all turns labeled "{segment.speaker_label}"
+        <span className="text-xs text-[#78716C]">
+          Applies to all turns by this speaker
         </span>
       </div>
 
-      <p className="text-base text-[#57534E] leading-relaxed">
-        Diarization only detects distinct voices. Select the registered participant speaking here and
-        confirm the match - the verified name then appears on every turn of this voice.
+      <p className="text-sm text-[#57534E] leading-relaxed">
+        Select the registered participant speaking here and confirm the match — their verified name
+        will appear on all of their turns.
       </p>
 
       {validationError && (
-        <div className="text-base font-medium text-[#B45309]">
+        <div className="text-sm font-medium text-[#B45309]">
           {validationError}
         </div>
       )}
 
-      <div className="text-base">
+      <div className="text-sm">
         <span className="text-xs text-[#78716C] block uppercase font-bold mb-0.5">
           Current Transcript Heading
         </span>
-        <strong className="text-base text-[#0B3D2C]">{resolved.heading}</strong>
+        <strong className="text-sm text-[#0B3D2C]">{resolved.heading}</strong>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-base">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
         <div>
           <label className="block text-sm font-bold text-[#0B3D2C] mb-1">
             Registered Participant
@@ -134,7 +134,7 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
       </div>
 
       {selectedParticipant && (
-        <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-base font-semibold text-[#0B3D2C] cursor-pointer">
+        <label className="flex items-start gap-2.5 min-h-[44px] py-1 text-sm font-semibold text-[#0B3D2C] cursor-pointer">
           <input
             type="checkbox"
             checked={confirmed}
@@ -146,9 +146,8 @@ export const SpeakerParticipantAssigner: React.FC<SpeakerParticipantAssignerProp
             className="mt-1 w-5 h-5 shrink-0 text-[#0B3D2C] focus:ring-[#C9A86A]"
           />
           <span>
-            I confirm that the voice labeled "{segment.speaker_label}" belongs to{' '}
-            <strong>{formatParticipantHeading(selectedParticipant)}</strong>. This attribution is my
-            responsibility as reviewer.
+            I confirm that this voice belongs to{' '}
+            <strong>{formatParticipantHeading(selectedParticipant)}</strong>.
           </span>
         </label>
       )}

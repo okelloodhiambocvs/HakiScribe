@@ -164,7 +164,7 @@ export const FaqView: React.FC<FaqViewProps> = ({ onBack }) => {
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#0B3D2C] tracking-tight">
           Frequently Asked Questions
         </h1>
-        <p className="text-base text-[#57534E] leading-relaxed">
+        <p className="text-sm text-[#57534E] leading-relaxed">
           Clear answers on judicial safeguards, Kenyan English/Kiswahili/Sheng transcription, human review, and watermarked draft exports.
         </p>
       </div>
@@ -206,7 +206,7 @@ export const FaqView: React.FC<FaqViewProps> = ({ onBack }) => {
                 onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
                 className="w-full min-h-[52px] px-4 sm:px-5 py-3.5 text-left flex items-center justify-between gap-4 hover:bg-[#FAF7F0]/70 transition-colors cursor-pointer"
               >
-                <span className="font-bold text-base text-[#0B3D2C] leading-snug">
+                <span className="font-bold text-sm text-[#0B3D2C] leading-snug">
                   <span className="text-[#C9A86A] font-mono mr-2 tabular-nums">
                     {String(item.id).padStart(2, '0')}.
                   </span>
@@ -220,7 +220,7 @@ export const FaqView: React.FC<FaqViewProps> = ({ onBack }) => {
               </button>
 
               {isOpen && (
-                <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-[#E8D9B8]/60 text-base text-[#1F2A24] leading-relaxed">
+                <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-[#E8D9B8]/60 text-sm text-[#1F2A24] leading-relaxed">
                   {item.answer}
                 </div>
               )}

@@ -26,7 +26,7 @@ export const AuditTrailModal: React.FC<AuditTrailModalProps> = ({
             <h3 className="font-bold text-lg text-[#0B3D2C] truncate">
               Audit Trail: {session.filename}
             </h3>
-            <p className="text-sm sm:text-base text-[#57534E]">
+            <p className="text-sm text-[#57534E]">
               Immutable ledger of session lifecycle, reviews, and corrections
             </p>
           </div>
@@ -41,16 +41,16 @@ export const AuditTrailModal: React.FC<AuditTrailModalProps> = ({
 
         <div className="p-4 overflow-y-auto flex-1 space-y-3">
           {isLoading ? (
-            <div className="text-center py-8 text-base text-[#57534E]">
+            <div className="text-center py-8 text-sm text-[#57534E]">
               Loading session audit events...
             </div>
           ) : events.length === 0 ? (
-            <div className="text-center py-8 text-base text-[#57534E]">
+            <div className="text-center py-8 text-sm text-[#57534E]">
               No audit events found for this session.
             </div>
           ) : (
             events.map((event) => (
-              <div key={event.id} className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-base space-y-1">
+              <div key={event.id} className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-sm space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-bold text-[#0B3D2C] uppercase text-xs">
                     {event.action}
@@ -103,7 +103,7 @@ export const DeleteSessionModal: React.FC<DeleteSessionModalProps> = ({
         <h3 className="text-lg font-bold text-[#0B3D2C]">
           Confirm Permanent Deletion
         </h3>
-        <p className="text-base text-[#57534E] leading-relaxed">
+        <p className="text-sm text-[#57534E] leading-relaxed">
           This action will permanently purge the recording{' '}
           <strong className="break-all">{session.filename}</strong>, its audio file, and all associated transcript segments. A content-free deletion log entry will be recorded in compliance with Kenyan judicial archiving rules.
         </p>
@@ -116,7 +116,7 @@ export const DeleteSessionModal: React.FC<DeleteSessionModalProps> = ({
             value={confirmationText}
             onChange={(e) => onConfirmationChange(e.target.value)}
             placeholder="DELETE"
-            className="w-full min-h-[44px] px-3 py-2 text-base bg-[#FAF7F0] border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#B91C1C]"
+            className="w-full min-h-[44px] px-3 py-2 text-sm bg-[#FAF7F0] border border-[#C9A86A] text-[#1F2A24] focus:outline-none focus:ring-1 focus:ring-[#B91C1C]"
           />
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2">

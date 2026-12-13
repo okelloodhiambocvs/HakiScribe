@@ -46,14 +46,14 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
       </h4>
 
       {segment && speakerDisplay ? (
-        <div className="space-y-3 text-base">
+        <div className="space-y-3 text-sm">
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="col-span-2">
               <span className="text-[#78716C] block">Courtroom Role &amp; Participant</span>
               <strong className="text-[#0B3D2C]">{speakerDisplay.detailHeading}</strong>
             </div>
             <div>
-              <span className="text-[#78716C] block">Attribution Status</span>
+              <span className="text-[#78716C] block">Speaker Status</span>
               <strong
                 className={`text-xs ${
                   speakerDisplay.isHumanVerified ? 'text-[#137333]' : 'text-[#8A6D2F]'
@@ -61,7 +61,7 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
               >
                 {speakerDisplay.isHumanVerified
                   ? 'Verified in Review Desk'
-                  : 'Court Role Estimate'}
+                  : 'Suggested Role'}
               </strong>
             </div>
             <div>
@@ -75,18 +75,22 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
               </strong>
             </div>
             <div>
-              <span className="text-[#78716C] block">Confidence</span>
+              <span className="text-[#78716C] block">Audio Clarity</span>
               <strong className="text-[#0B3D2C] tabular-nums">
-                {segment.confidence === null ? 'NULL (Voice API standard)' : segment.confidence}
+                {segment.confidence === null
+                  ? 'Standard'
+                  : segment.confidence >= 0.75
+                  ? `Clear (${Math.round(segment.confidence * 100)}%)`
+                  : `Check audio (${Math.round(segment.confidence * 100)}%)`}
               </strong>
             </div>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-[#78716C] uppercase mb-1">
-              Initial Transcript (Immutable)
+              Initial Transcript (Read-Only)
             </label>
-            <div className="text-base text-gray-700 italic leading-relaxed">
+            <div className="text-sm text-gray-700 italic leading-relaxed">
               "{segment.text_original}"
             </div>
           </div>
@@ -95,7 +99,7 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
             <label className="block text-xs font-bold text-[#0B3D2C] uppercase mb-1">
               Current Verbatim Record
             </label>
-            <div className="text-base font-medium text-[#1F2A24] leading-relaxed">
+            <div className="text-sm font-medium text-[#1F2A24] leading-relaxed">
               "{segment.text_current}"
             </div>
           </div>
@@ -126,7 +130,7 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
                     </span>
                     <span className="text-[11px] text-[#78716C]">Verbatim preserved</span>
                   </div>
-                  <p className="text-sm sm:text-base font-medium text-[#1F2A24] leading-relaxed">
+                  <p className="text-sm font-medium text-[#1F2A24] leading-relaxed">
                     "{translation.officialEnglish}"
                   </p>
                   {translation.notes.length > 0 && (
@@ -153,7 +157,7 @@ export const SegmentDetailPanel: React.FC<SegmentDetailPanelProps> = ({
           </div>
         </div>
       ) : (
-        <p className="text-base text-gray-500">Select any segment to inspect details.</p>
+        <p className="text-sm text-gray-500">Select any segment to inspect details.</p>
       )}
     </div>
   );

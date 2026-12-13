@@ -1,4 +1,4 @@
-﻿import Database from 'better-sqlite3';
+import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
 
@@ -156,6 +156,12 @@ export function initDatabase(): void {
       recording_id INTEGER NOT NULL,
       reviewer TEXT NOT NULL,
       deleted_at TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     -- Seed default demo user if not exists

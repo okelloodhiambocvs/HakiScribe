@@ -181,7 +181,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <span className="font-bold text-lg text-[#0B3D2C]">
-              Segment #{segment.idx} - Audio Passage Review
+              Passage #{segment.idx}
             </span>
           </div>
 
@@ -203,14 +203,14 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div
-            className={`text-base font-bold ${
+            className={`text-sm font-bold ${
               resolved.identified ? 'text-emerald-900' : 'text-[#B91C1C]'
             }`}
           >
             {resolved.heading}
           </div>
           <span className="text-xs font-semibold text-[#57534E]">
-            Detected Language: {formatLanguageLabel(detectedLang)}
+            Language: {formatLanguageLabel(detectedLang)}
           </span>
         </div>
 
@@ -269,7 +269,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-lg font-bold text-[#0B3D2C]">
-            Dual-Pane Transcript Verification Desk
+            Transcript Comparison &amp; Edit
           </h3>
           {isModifiedFromOriginal && (
             <span className="text-xs font-bold uppercase tracking-wider text-[#0B3D2C]">
@@ -278,13 +278,13 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
           )}
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div className="space-y-1.5 min-w-0">
             <label className="flex items-center justify-between font-bold text-[#78716C] uppercase text-xs">
-              <span>Initial Transcript (Immutable)</span>
-              <span className="text-xs font-mono text-[#78716C]">Read-only</span>
+              <span>Original Transcript</span>
+              <span className="text-xs text-[#78716C]">Read-only</span>
             </label>
-            <div className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-stone-800 min-h-[104px] text-base leading-relaxed select-text font-serif break-words">
+            <div className="p-3 bg-[#FAF7F0] border border-[#E8D9B8] text-stone-800 min-h-[104px] text-sm leading-relaxed select-text font-serif break-words">
               "
               {originalHighlightSpans.map((span, idx) => {
                 if (span.kind === 'low_confidence') {
@@ -342,7 +342,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
 
           <div className="space-y-1.5 min-w-0">
             <label className="flex items-center justify-between font-bold text-[#0B3D2C] uppercase text-xs">
-              <span>Current Verified Record (Editable)</span>
+              <span>Verified Transcript (Editable)</span>
               {isDirty && (
                 <span className="text-xs text-[#B45309] font-bold">Unsaved changes</span>
               )}
@@ -355,12 +355,12 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
               }}
               disabled={!hasReviewer}
               rows={4}
-              className="w-full p-3 bg-white border border-[#C9A86A] text-[#1F2A24] text-base leading-relaxed focus:ring-1 focus:ring-[#0B3D2C] focus:outline-none resize-y font-sans"
+              className="w-full p-3 bg-white border border-[#C9A86A] text-[#1F2A24] text-sm leading-relaxed focus:ring-1 focus:ring-[#0B3D2C] focus:outline-none resize-y font-sans"
               placeholder="Edit transcript text..."
               aria-label="Verified transcript text"
             />
             <p className="text-xs text-[#78716C]">
-              Modifications are saved with full before/after diffs and mandatory reviewer attribution.
+              Every change is saved with your name and reason for the court record.
             </p>
           </div>
         </div>
@@ -389,7 +389,7 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
             </div>
             {officialTranslation && (
               <div className="p-3 bg-[#FAF7F0] border border-[#C9A86A] space-y-1">
-                <p className="text-base text-[#1F2A24] font-medium leading-relaxed">
+                <p className="text-sm text-[#1F2A24] font-medium leading-relaxed">
                   "{officialTranslation.officialEnglish}"
                 </p>
                 <p className="text-xs text-[#78716C]">
@@ -416,53 +416,52 @@ export const SegmentWorkspace: React.FC<SegmentWorkspaceProps> = ({
         )}
 
         {isModifiedFromOriginal && (
-          <div className="text-sm font-mono space-y-1 break-words">
+          <div className="text-sm space-y-1 break-words bg-[#FAF7F0] border border-[#E8D9B8] p-3">
             <span className="text-[#78716C] block font-bold text-xs uppercase tracking-wider">
-              Audit Diff: Original vs Current Record
+              Changes from Original Transcript
             </span>
             <div className="text-[#B91C1C] leading-normal">
-              - {segment.text_original}
+              Original: {segment.text_original}
             </div>
-            <div className="text-[#137333] leading-normal">
-              + {editText}
+            <div className="text-[#137333] leading-normal font-medium">
+              Updated: {editText}
             </div>
           </div>
         )}
 
         {validationError && (
-          <div className="text-base font-medium text-[#B45309]">
+          <div className="text-sm font-medium text-[#B45309]">
             {validationError}
           </div>
         )}
 
         <div className="pt-1 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="block text-sm font-bold text-[#0B3D2C]">
-              Mandatory Edit Reason <span className="text-[#B91C1C]">*</span>
+            <label htmlFor="edit-reason-preset" className="block text-sm font-bold text-[#0B3D2C]">
+              Reason for Edit <span className="text-[#B91C1C]">*</span>
             </label>
-            <span className="text-xs text-[#78716C]">Required for judicial compliance</span>
+            <span className="text-xs text-[#78716C]">Required for the official record</span>
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
+          <select
+            id="edit-reason-preset"
+            value={PRESET_REASONS.includes(editReason) ? editReason : ''}
+            disabled={!hasReviewer}
+            onChange={(e) => {
+              if (e.target.value) {
+                setEditReason(e.target.value);
+                setValidationError(null);
+              }
+            }}
+            className="w-full min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C] disabled:opacity-60"
+          >
+            <option value="">Choose a common reason (or type your own below)...</option>
             {PRESET_REASONS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                disabled={!hasReviewer}
-                onClick={() => {
-                  setEditReason(preset);
-                  setValidationError(null);
-                }}
-                className={`min-h-[44px] text-xs px-3 py-1.5 text-left transition-colors ${
-                  editReason === preset
-                    ? 'bg-[#0B3D2C] text-[#FAF7F0] font-semibold'
-                    : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#1F2A24]'
-                }`}
-              >
+              <option key={preset} value={preset}>
                 {preset}
-              </button>
+              </option>
             ))}
-          </div>
+          </select>
 
           <div className="flex flex-col sm:flex-row gap-2">
             <input

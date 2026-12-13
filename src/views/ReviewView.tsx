@@ -88,7 +88,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     return (
       <div className="text-center py-12 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No recording session loaded</h3>
-        <p className="text-base text-[#57534E]">Upload or record court hearing audio before review.</p>
+        <p className="text-sm text-[#57534E]">Upload or record court hearing audio before review.</p>
         <button
           type="button"
           onClick={onNavigateToUpload}
@@ -104,7 +104,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     return (
       <div className="text-center py-12 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No transcript available</h3>
-        <p className="text-base text-[#57534E]">Run speech recognition and diarization to generate segments.</p>
+        <p className="text-sm text-[#57534E]">Run speech recognition and diarization to generate segments.</p>
         <button
           type="button"
           onClick={onNavigateToTranscribe}
@@ -157,13 +157,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     <div className="space-y-6 sm:space-y-8 min-w-0">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="text-2xl font-bold text-[#0B3D2C]">Human-in-the-Loop Transcript Review Desk</h2>
-          <p className="text-base text-[#57534E] mt-1 break-words tabular-nums">
+          <h2 className="text-2xl font-bold text-[#0B3D2C]">Transcript Review Desk</h2>
+          <p className="text-sm text-[#57534E] mt-1 break-words tabular-nums">
             File: <strong>{recording.filename}</strong> · Reviewer:{' '}
             <strong>{reviewer || 'Unassigned'}</strong> · Duration:{' '}
             <strong>{recording.duration_sec.toFixed(1)}s</strong>
             {actions.isRunningAiReview && (
-              <span className="ml-2 text-[#B45309] font-semibold">AI review running...</span>
+              <span className="ml-2 text-[#B45309] font-semibold">Checking transcript...</span>
             )}
           </p>
         </div>
@@ -180,34 +180,40 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       </div>
 
       {actions.aiReviewSummary && (
-        <div className="text-base flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-emerald-900">
-          <div className="font-semibold">
-            AI Review complete: <strong>{actions.aiReviewSummary.created}</strong> verified flags created ·{' '}
-            <strong>{actions.aiReviewSummary.dropped}</strong> unquoted hallucinations rejected by strict quote guardrail.
-          </div>
-          <span className="text-xs uppercase font-bold text-emerald-800">Evidence Verified: 100%</span>
+        <div className="text-sm font-semibold text-emerald-900">
+          Review check complete: <strong>{actions.aiReviewSummary.created}</strong> passage
+          {actions.aiReviewSummary.created === 1 ? '' : 's'} flagged for verification.
         </div>
       )}
 
       {unresolvedSegmentIndices.length > 0 && (
-        <div className="text-base flex flex-col sm:flex-row sm:items-center gap-2">
-          <span className="font-bold text-[#0B3D2C] text-sm shrink-0">
-            Open flags ({openCount}):
-          </span>
-          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-1 sm:pb-0">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label
+            htmlFor="review-open-flags-jump"
+            className="font-bold text-[#0B3D2C] text-sm shrink-0"
+          >
+            Open Flags ({openCount}):
+          </label>
+          <select
+            id="review-open-flags-jump"
+            aria-label="Jump to passage with open flags"
+            value={unresolvedSegmentIndices.includes(selectedIdx) ? String(selectedIdx) : ''}
+            onChange={(e) => {
+              if (e.target.value !== '') {
+                handleSelectSegmentIdx(Number(e.target.value), true);
+              }
+            }}
+            className="w-full sm:w-80 min-h-[44px] px-3 py-2 bg-white border border-[#C9A86A] text-sm font-semibold text-[#0B3D2C] focus:outline-none focus:ring-1 focus:ring-[#0B3D2C]"
+          >
+            {!unresolvedSegmentIndices.includes(selectedIdx) && (
+              <option value="">Jump to a flagged passage...</option>
+            )}
             {unresolvedSegmentIndices.map((idx) => (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleSelectSegmentIdx(idx, true)}
-                className={`min-h-[44px] min-w-[44px] px-3 py-1.5 text-xs font-bold transition-colors tabular-nums shrink-0 ${
-                  selectedIdx === idx ? 'bg-[#0B3D2C] text-white' : 'bg-[#E8D9B8]/60 hover:bg-[#E8D9B8] text-[#0B3D2C]'
-                }`}
-              >
-                #{idx} ({unresolvedBySegment[idx].length})
-              </button>
+              <option key={idx} value={String(idx)}>
+                Passage #{idx} ({unresolvedBySegment[idx].length} open flag{unresolvedBySegment[idx].length === 1 ? '' : 's'})
+              </option>
             ))}
-          </div>
+          </select>
         </div>
       )}
 

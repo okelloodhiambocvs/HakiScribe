@@ -3,6 +3,7 @@ import { ApiResponse } from '../../shared/types';
 export const API_BASE = '/api/v1';
 
 let inMemoryAuthToken: string | null = null;
+let unauthorizedHandler: (() => void) | null = null;
 
 export function setAuthToken(token: string | null): void {
   inMemoryAuthToken = token;
@@ -10,6 +11,10 @@ export function setAuthToken(token: string | null): void {
 
 export function getAuthToken(): string | null {
   return inMemoryAuthToken;
+}
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler;
 }
 
 export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -26,6 +31,11 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {})
     ...options,
     headers,
   });
+
+  if (res.status === 401 && inMemoryAuthToken && !endpoint.startsWith('/auth/login') && !endpoint.startsWith('/auth/claim')) {
+    inMemoryAuthToken = null;
+    if (unauthorizedHandler) unauthorizedHandler();
+  }
 
   const json: ApiResponse<T> = await res.json();
   if (!res.ok || !json.success) {
@@ -46,6 +56,11 @@ export async function apiPostForm<T>(endpoint: string, formData: FormData, fallb
     headers,
     body: formData,
   });
+
+  if (res.status === 401 && inMemoryAuthToken) {
+    inMemoryAuthToken = null;
+    if (unauthorizedHandler) unauthorizedHandler();
+  }
 
   const json: ApiResponse<T> = await res.json();
   if (!res.ok || !json.success) {

@@ -67,7 +67,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#0B3D2C]">Judicial Workflow Dashboard</h2>
-          <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+          <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
             Operational overview of hearing sessions, human reviews, and export drafts.
           </p>
         </div>
@@ -111,7 +111,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       <div className="bg-white border border-[#E8D9B8] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <h3 className="text-lg font-bold text-[#0B3D2C]">Start or Resume Court Review</h3>
-          <p className="text-sm sm:text-base text-[#57534E] leading-relaxed">
+          <p className="text-sm text-[#57534E] leading-relaxed">
             Upload a consented court proceeding recording, load the benchmark demo, or open your saved session archive.
           </p>
         </div>

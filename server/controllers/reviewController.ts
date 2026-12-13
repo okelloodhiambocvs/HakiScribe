@@ -4,6 +4,7 @@ import { ParticipantService } from '../services/participantService';
 import { AIReviewResult, ApiResponse, CourtParticipant, ReviewFlag, SpeakerRoleMapping } from '../../shared/types';
 import { TAXONOMY_ROLES } from '../../shared/taxonomy';
 import { parseIdParam } from '../utils/params';
+import { resolveActorName } from '../middleware/security';
 import { safePublicErrorMessage, sanitizeSingleLine, sanitizeText } from '../utils/sanitize';
 
 const VALID_DECISIONS = new Set(['ACCEPT', 'DISMISS', 'RETAIN']);
@@ -51,7 +52,7 @@ export class ReviewController {
         return;
       }
 
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const reason = sanitizeText(req.body?.reason, 500);
       const replacementText = req.body?.replacementText !== undefined
         ? sanitizeText(req.body.replacementText, 1000)
@@ -82,7 +83,7 @@ export class ReviewController {
       }
       const speakerLabel = sanitizeSingleLine(req.body?.speakerLabel, 80);
       const role = sanitizeSingleLine(req.body?.role, 40) as any;
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const reason = req.body?.reason ? sanitizeText(req.body.reason, 500) : undefined;
       const rawParticipantId = req.body?.participantId;
       const confirmed = req.body?.confirmed === true;
@@ -130,7 +131,7 @@ export class ReviewController {
         return;
       }
       const speakerLabel = sanitizeSingleLine(req.body?.speakerLabel, 80);
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const reason = req.body?.reason ? sanitizeText(req.body.reason, 500) : undefined;
 
       ReviewService.unassignSpeakerRole(recordingId, speakerLabel, reviewer, reason);
@@ -152,7 +153,7 @@ export class ReviewController {
       }
       const fullName = sanitizeSingleLine(req.body?.fullName, 120);
       const role = sanitizeSingleLine(req.body?.role, 40) as any;
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
       const witnessDesignation = req.body?.witnessDesignation
         ? sanitizeSingleLine(req.body.witnessDesignation, 20)
         : null;
@@ -193,7 +194,7 @@ export class ReviewController {
         res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording or participant ID.' } });
         return;
       }
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
 
       const participant = ParticipantService.verifyParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: participant });
@@ -213,7 +214,7 @@ export class ReviewController {
         res.status(400).json({ success: false, error: { code: 'INVALID_ID', message: 'Invalid recording or participant ID.' } });
         return;
       }
-      const reviewer = sanitizeSingleLine(req.body?.reviewer, 120);
+      const reviewer = resolveActorName(req, req.body?.reviewer);
 
       ParticipantService.deleteParticipant(recordingId, participantId, reviewer);
       res.json({ success: true, data: null });

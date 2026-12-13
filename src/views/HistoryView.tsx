@@ -128,7 +128,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-[#0B3D2C]">Session Archive &amp; History</h2>
-          <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+          <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
             Browse, search, audit, and resume historical judicial transcription sessions.
           </p>
         </div>
@@ -186,13 +186,13 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
       </div>
 
       {isLoading ? (
-        <div className="text-center py-12 text-base text-[#57534E]">
+        <div className="text-center py-12 text-sm text-[#57534E]">
           Loading courtroom sessions from database...
         </div>
       ) : filteredSessions.length === 0 ? (
         <div className="text-center py-12 space-y-3">
           <h3 className="text-lg font-bold text-[#0B3D2C]">No matching sessions found</h3>
-          <p className="text-base text-[#57534E] max-w-md mx-auto">
+          <p className="text-sm text-[#57534E] max-w-md mx-auto">
             {searchQuery || statusFilter !== 'ALL'
               ? 'Try adjusting your search criteria or resetting the filters.'
               : 'No judicial sessions have been recorded or uploaded yet.'}
@@ -225,7 +225,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-bold text-base text-[#0B3D2C] truncate">{session.filename}</span>
+                    <span className="font-bold text-sm text-[#0B3D2C] truncate">{session.filename}</span>
                     <span
                       className={`text-xs font-bold uppercase tracking-wider ${
                         isCompleted ? 'text-emerald-800' : isPendingReview ? 'text-amber-800' : 'text-stone-700'
@@ -238,7 +238,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                     </span>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-base text-[#78716C] tabular-nums">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#78716C] tabular-nums">
                     <span>
                       Duration: <strong>{formatDuration(session.duration_sec)}</strong>
                     </span>

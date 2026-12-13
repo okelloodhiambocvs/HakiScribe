@@ -1,10 +1,12 @@
+import crypto from 'crypto';
 import path from 'path';
 
+// Strip null bytes, C0 control chars (preserving tab/LF/CR for multiline), DEL, and Unicode bidi override chars
 export function sanitizeText(value: unknown, maxLen = 4000): string {
   if (typeof value !== 'string') return '';
-  // Strip null bytes and C0 control chars except tab, LF, CR
   const cleaned = value
-    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
+    .normalize('NFC')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g, '')
     .trim();
   return cleaned.slice(0, maxLen);
 }
@@ -12,7 +14,8 @@ export function sanitizeText(value: unknown, maxLen = 4000): string {
 export function sanitizeSingleLine(value: unknown, maxLen = 200): string {
   if (typeof value !== 'string') return '';
   const cleaned = value
-    .replace(/[\x00-\x1F\x7F]/g, ' ')
+    .normalize('NFC')
+    .replace(/[\x00-\x1F\x7F\u202A-\u202E\u2066-\u2069]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return cleaned.slice(0, maxLen);
@@ -32,6 +35,28 @@ export function sanitizeDocxFilename(value: unknown): string | null {
   if (trimmed.includes('..') || trimmed.includes('/') || trimmed.includes('\\')) return null;
   if (!/^[a-zA-Z0-9._-]+\.docx$/.test(trimmed)) return null;
   return trimmed;
+}
+
+export function hashPasscodeScrypt(passcode: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(passcode, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyPasscodeScrypt(passcode: string, stored: string): boolean {
+  if (!passcode || !stored || !stored.startsWith('scrypt:')) return false;
+  const parts = stored.split(':');
+  if (parts.length !== 3) return false;
+  const [, salt, expectedHex] = parts;
+  if (!salt || !expectedHex) return false;
+  try {
+    const derived = crypto.scryptSync(passcode, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  } catch {
+    return false;
+  }
 }
 
 export function clampInt(raw: unknown, fallback: number, min: number, max: number): number {

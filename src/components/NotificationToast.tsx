@@ -55,12 +55,12 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({ toasts, on
             role="alert"
             className={`pointer-events-auto flex items-start justify-between gap-3 p-4 shadow-md border-2 ${borderColor} bg-[#FFFFFF]`}
           >
-            <div className="flex-1 text-base">
+            <div className="flex-1 text-sm">
               <div className={`text-xs font-bold uppercase tracking-wider mb-1 ${labelColor}`}>
                 {typeLabel}
               </div>
               {toast.title && (
-                <div className="font-bold text-[#1F2A24] text-base mb-0.5">
+                <div className="font-bold text-[#1F2A24] text-sm mb-0.5">
                   {toast.title}
                 </div>
               )}

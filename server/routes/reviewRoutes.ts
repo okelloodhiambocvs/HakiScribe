@@ -1,10 +1,13 @@
 import { Router } from 'express';
 import { ReviewController } from '../controllers/reviewController';
-import { createRateLimiter } from '../middleware/security';
+import { createRateLimiter, JUDICIAL_ROLES, requireAuth, requireRole } from '../middleware/security';
 
 const reviewMutationLimiter = createRateLimiter({ windowMs: 60_000, max: 120 });
 
 export const reviewRouter = Router();
+
+reviewRouter.use(requireAuth());
+reviewRouter.use(requireRole(JUDICIAL_ROLES));
 
 reviewRouter.post('/:id/run', reviewMutationLimiter, ReviewController.triggerReview);
 reviewRouter.get('/:id/flags', ReviewController.getFlags);

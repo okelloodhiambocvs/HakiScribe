@@ -10,12 +10,79 @@ import {
   Transcript,
   TranscriptCorrection,
   TranscriptSegment,
+  User,
 } from '../../shared/types';
 import { AppStorage } from './storage';
-import { API_BASE, apiPostForm, apiRequest } from './apiHttp';
+import { API_BASE, apiPostForm, apiRequest, getAuthToken, setAuthToken } from './apiHttp';
 import { translateKenyanJudicialTextToEnglish, TranslationResult } from '../../shared/translator';
 
+export interface AuthStatusData {
+  passcodeRequired: boolean;
+  passcodeConfiguredViaEnv: boolean;
+  bootstrapClaimed: boolean;
+  prototypeAccessEnabled?: boolean;
+  authenticated: boolean;
+  user: User | null;
+}
+
+export interface AuthSessionData {
+  user: User;
+  token: string;
+  expiresInSec: number;
+}
+
 export class ApiClient {
+  static async getAuthStatus(): Promise<AuthStatusData> {
+    return await apiRequest<AuthStatusData>('/auth/status');
+  }
+
+  static async ensurePrototypeSession(): Promise<AuthSessionData> {
+    const data = await apiRequest<AuthSessionData>('/auth/prototype', {
+      method: 'POST',
+    });
+    setAuthToken(data.token);
+    return data;
+  }
+
+  static async claimPasscode(payload: {
+    email: string;
+    name: string;
+    passcode: string;
+  }): Promise<AuthSessionData> {
+    const data = await apiRequest<AuthSessionData>('/auth/claim', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setAuthToken(data.token);
+    return data;
+  }
+
+  static async login(payload: {
+    email: string;
+    name?: string;
+    passcode?: string;
+  }): Promise<AuthSessionData> {
+    const data = await apiRequest<AuthSessionData>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    setAuthToken(data.token);
+    return data;
+  }
+
+  static async getMe(): Promise<User> {
+    return await apiRequest<User>('/auth/me');
+  }
+
+  static async logout(): Promise<void> {
+    try {
+      if (getAuthToken()) {
+        await apiRequest('/auth/logout', { method: 'POST' });
+      }
+    } finally {
+      setAuthToken(null);
+    }
+  }
   static async loadDemo(reviewer: string): Promise<RecordingSession> {
     try {
       return await apiRequest<RecordingSession>('/sessions/demo', {
@@ -241,7 +308,9 @@ export class ApiClient {
     if (recording.stored_path && recording.stored_path.startsWith('/demo-data/') && recording.id > 1e12) {
       return recording.stored_path;
     }
-    return `${API_BASE}/audio/${recording.id}/stream`;
+    const token = getAuthToken();
+    const base = `${API_BASE}/audio/${recording.id}/stream`;
+    return token ? `${base}?token=${encodeURIComponent(token)}` : base;
   }
 
   static async saveLiveSession(payload: {

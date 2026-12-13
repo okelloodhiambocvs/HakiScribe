@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Recording, Segment, LiveTurn } from '../types';
 import { AppStorage } from '../services/storage';
 import { ApiClient } from '../services/apiClient';
+import { getAuthToken } from '../services/apiHttp';
 
 export type LiveStatus = 'idle' | 'connecting' | 'recording' | 'transcribing' | 'paused' | 'completed' | 'failed';
 
@@ -136,7 +137,11 @@ export function useLiveAudioCapture({
       updateMeter();
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const ws = new WebSocket(`${protocol}//${window.location.host}/api/v1/audio/live-stream`);
+      const token = getAuthToken();
+      const wsUrl = token
+        ? `${protocol}//${window.location.host}/api/v1/audio/live-stream?token=${encodeURIComponent(token)}`
+        : `${protocol}//${window.location.host}/api/v1/audio/live-stream`;
+      const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {

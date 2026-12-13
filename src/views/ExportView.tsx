@@ -105,7 +105,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
     return (
       <div className="text-center py-10 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No recording yet</h3>
-        <p className="text-base text-[#57534E]">Upload a hearing recording first.</p>
+        <p className="text-sm text-[#57534E]">Upload a hearing recording first.</p>
         <button
           type="button"
           onClick={onNavigateToUpload}
@@ -121,7 +121,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
     return (
       <div className="text-center py-10 space-y-3">
         <h3 className="text-xl font-bold text-[#0B3D2C]">No transcript yet</h3>
-        <p className="text-base text-[#57534E]">Transcribe the recording before downloading a draft document.</p>
+        <p className="text-sm text-[#57534E]">Transcribe the recording before downloading a draft document.</p>
         <button
           type="button"
           onClick={onNavigateToTranscribe}
@@ -235,7 +235,7 @@ export const ExportView: React.FC<ExportViewProps> = ({
     <div className="space-y-7">
       <div>
         <h2 className="text-2xl font-bold text-[#0B3D2C]">Download Document</h2>
-        <p className="text-base text-[#57534E] mt-1 leading-relaxed">
+        <p className="text-sm text-[#57534E] mt-1 leading-relaxed">
           Generate and download the watermarked Word transcript draft (.docx) with human correction history and bilingual summaries.
         </p>
       </div>
@@ -245,13 +245,13 @@ export const ExportView: React.FC<ExportViewProps> = ({
       </div>
 
       {!hasReviewer && (
-        <div className="text-base font-semibold text-amber-900">
+        <div className="text-sm font-semibold text-amber-900">
           Enter your reviewer name in the sidebar or menu to generate a draft.
         </div>
       )}
 
       {unresolvedFlags.length > 0 && (
-        <div className="text-base space-y-2">
+        <div className="text-sm space-y-2">
           <div className="font-bold text-amber-900 text-lg">
             Exporting with {unresolvedFlags.length} unresolved flag{unresolvedFlags.length > 1 ? 's' : ''}.
           </div>
@@ -268,11 +268,10 @@ export const ExportView: React.FC<ExportViewProps> = ({
         </div>
       )}
 
-      <div className="space-y-6">
-        <h3 className="text-lg font-bold text-[#0B3D2C]">Your Document Draft</h3>
-
-        <div className="space-y-3">
-          <div className="space-y-1 text-base">
+      <div className="bg-white border border-[#E8D9B8] p-5 sm:p-6 space-y-5">
+        <div className="space-y-1">
+          <h3 className="text-lg font-bold text-[#0B3D2C]">Your Document Draft</h3>
+          <div className="space-y-1 text-sm">
             <strong className="text-[#0B3D2C] block">
               Official Kenyan Court Hearing Transcript Draft (.docx)
             </strong>
@@ -362,23 +361,23 @@ export const ExportView: React.FC<ExportViewProps> = ({
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-          <div className="text-base space-y-1.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2 border-t border-[#E8D9B8]/70">
+          <div className="text-sm space-y-1.5 pt-3">
             <span className="font-bold text-[#0B3D2C] block">Appendix D: Plain-Language Summary (EN)</span>
             <p className="text-sm text-amber-800 italic font-semibold">
               Plain-language orientation summary only; not legal advice and not an official court record.
             </p>
-            <p className="text-gray-700 leading-relaxed text-base">
+            <p className="text-gray-700 leading-relaxed text-sm">
               {summaryEn || (isGeneratingSummary ? 'Preparing English orientation summary...' : `Click "Refresh Bilingual Summary" or generate the Word document above to preview the English orientation summary for ${recording.filename}.`)}
             </p>
           </div>
 
-          <div className="text-base space-y-1.5">
+          <div className="text-sm space-y-1.5 pt-3">
             <span className="font-bold text-[#0B3D2C] block">Kiambatisho D: Muhtasari wa Lugha Rahisi (SW)</span>
             <p className="text-sm text-amber-800 italic font-semibold">
               Muhtasari wa uelewa tu; hii si ushauri wa kisheria wala rekodi rasmi ya mahakama.
             </p>
-            <p className="text-gray-700 leading-relaxed text-base">
+            <p className="text-gray-700 leading-relaxed text-sm">
               {summarySw || (isGeneratingSummary ? 'Inaandaa muhtasari wa Kiswahili...' : `Bofya "Refresh Bilingual Summary" au tengeneza hati ya Word hapo juu ili kuona muhtasari wa Kiswahili kwa faili ${recording.filename}.`)}
             </p>
           </div>
